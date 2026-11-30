@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Name>cboettig</Name><Prefix>taxadb/</Prefix><Delimiter>/</Delimiter><MaxKeys>1000</MaxKeys><IsTruncated>false</IsTruncated><KeyCount>2</KeyCount><CommonPrefixes><Prefix>taxadb/2026/</Prefix></CommonPrefixes><CommonPrefixes><Prefix>taxadb/22.12/</Prefix></CommonPrefixes></ListBucketResult>
