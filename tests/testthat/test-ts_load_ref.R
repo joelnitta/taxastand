@@ -140,7 +140,7 @@ taxadb_manifest <- function() {
 }
 
 # Pretend answers of the websites that tell us about versions
-fake_text <- function(link) {
+fake_text <- function(link, ...) {
   if (grepl("zenodo.org/api/records/7460141", link)) {
     zenodo_json(222, "2026-06")
   } else if (grepl("zenodo.org/api/records/222/versions", link)) {
@@ -178,7 +178,7 @@ fake_text <- function(link) {
 
 test_that("wfo: latest and specific versions are resolved and recorded", {
   local_mocked_bindings(
-    .ts_fetch_text = function(link) {
+    .ts_fetch_text = function(link, ...) {
       if (grepl("versions/latest", link, fixed = TRUE)) {
         zenodo_json(222, "2026-06")
       } else {
@@ -202,7 +202,7 @@ test_that("wfo: tab-separated file with quotes is read and formatted", {
   seen <- new.env()
   seen$urls <- character()
   local_mocked_bindings(
-    .ts_fetch_text = function(link) zenodo_json(222, "2026-06"),
+    .ts_fetch_text = function(link, ...) zenodo_json(222, "2026-06"),
     .ts_fetch = function(url, dest) {
       seen$urls <- c(seen$urls, url)
       file.copy(test_path("fixtures", "mini-wfo.zip"), dest, overwrite = TRUE)
@@ -239,7 +239,7 @@ test_that("wfo: tab-separated file with quotes is read and formatted", {
 test_that("ppg: the latest release is found and the csv is read", {
   seen <- new.env()
   local_mocked_bindings(
-    .ts_fetch_text = function(link) {
+    .ts_fetch_text = function(link, ...) {
       '{"url": "x", "tag_name": "v2.1.0", "name": "v"}'
     },
     .ts_fetch = function(url, dest) {
@@ -268,7 +268,7 @@ test_that("ppg: the latest release is found and the csv is read", {
 
 test_that("failure to reach a source gives an informative error", {
   local_mocked_bindings(
-    .ts_fetch_text = function(link) stop("cannot open URL", call. = FALSE)
+    .ts_fetch_text = function(link, ...) stop("cannot open URL", call. = FALSE)
   )
   expect_error(ts_load_ref(source = "ppg"), "cannot open URL")
 })
@@ -306,7 +306,7 @@ test_that("versions can be listed (no internet used)", {
 test_that("a source that can't be reached gives NA versions and a message", {
   withr::local_options(taxastand.verbosity = "inform")
   local_mocked_bindings(
-    .ts_fetch_text = function(link) stop("no internet", call. = FALSE)
+    .ts_fetch_text = function(link, ...) stop("no internet", call. = FALSE)
   )
   expect_message(ts_show_ref_sources(versions = TRUE), "no internet")
   x <- suppressMessages(ts_show_ref_sources(versions = TRUE))
@@ -318,17 +318,19 @@ test_that("a source that can't be reached gives NA versions and a message", {
 test_that("the same failure for several sources is reported once", {
   withr::local_options(taxastand.verbosity = "inform")
   local_mocked_bindings(
-    .ts_fetch_text = function(link) stop("no internet", call. = FALSE)
+    .ts_fetch_text = function(link, ...) stop("no internet", call. = FALSE)
   )
   msgs <- testthat::capture_messages(ts_show_ref_sources(versions = TRUE))
-  expect_length(msgs, 1)
-  expect_match(msgs, "World Flora Online Plant List, .*Integrated Taxonomic")
-  expect_match(msgs, "no internet")
+  # one message for the sources that share a lookup: taxadb has its own
+  expect_length(msgs, 2)
+  expect_match(msgs[1], "World Flora Online Plant List, .*Pteridophyte")
+  expect_match(msgs[2], "Integrated Taxonomic .*, .*SeaLifeBase: Could not reach")
+  expect_match(msgs, "no internet", all = TRUE)
 })
 
 test_that("a failed download of a named source points to the versions", {
   local_mocked_bindings(
-    .ts_fetch_text = function(link) '{"tag_name": "v9.9.9"}',
+    .ts_fetch_text = function(link, ...) '{"tag_name": "v9.9.9"}',
     .ts_fetch = function(url, dest) stop("HTTP status was '404 Not Found'")
   )
   expect_error(
@@ -371,7 +373,7 @@ test_that("tidy output has one row per version", {
 test_that("tidy output keeps a source that could not be reached", {
   withr::local_options(taxastand.verbosity = "inform")
   local_mocked_bindings(
-    .ts_fetch_text = function(link) stop("no internet", call. = FALSE)
+    .ts_fetch_text = function(link, ...) stop("no internet", call. = FALSE)
   )
   expect_message(
     ts_show_ref_sources(versions = TRUE, tidy = TRUE), "no internet"
@@ -383,7 +385,7 @@ test_that("tidy output keeps a source that could not be reached", {
 
 test_that("tidy = TRUE does not look up versions unless versions = TRUE", {
   local_mocked_bindings(
-    .ts_fetch_text = function(link) stop("should not be called")
+    .ts_fetch_text = function(link, ...) stop("should not be called")
   )
   for (x in list(
     ts_show_ref_sources(tidy = TRUE),
@@ -665,11 +667,86 @@ test_that("columns that are not text are read as text from Parquet", {
 
 test_that("unreadable version information gives informative errors", {
   expect_error(.ts_zenodo_records("{}"), "Could not read the version")
-  local_mocked_bindings(.ts_fetch_text = function(link) "{}")
+  local_mocked_bindings(.ts_fetch_text = function(link, ...) "{}")
   expect_error(.ts_resolve_ppg(NULL), "Could not find the latest PPG release")
   expect_error(.ts_versions_ppg(), "Could not find any PPG releases")
   .ts_state$taxadb_manifests <- NULL
-  expect_error(.ts_taxadb_manifests(refresh = TRUE), "Could not find any taxadb")
+  expect_error(.ts_taxadb_manifests(refresh = TRUE), "Found no taxadb snapshots")
+})
+
+# Failures of the taxadb host (data.source.coop), one test per kind
+test_that("taxadb: an unreachable listing names the host and what still works", {
+  .ts_state$taxadb_manifests <- NULL
+  local_mocked_bindings(
+    .ts_fetch_text = function(link, ...) stop("cannot open URL", call. = FALSE)
+  )
+  err <- expect_error(
+    .ts_taxadb_manifests(refresh = TRUE),
+    "Could not reach the taxadb snapshots on data.source.coop"
+  )
+  msg <- conditionMessage(err)
+  expect_match(msg, "ITIS, COL, GBIF, NCBI, OTT, FishBase and SeaLifeBase")
+  expect_match(msg, "'wfo' and 'ppg' sources do not use this site")
+  expect_match(msg, "Detail: cannot open URL")
+  # the generic advice blames the connection only, and the listing URL is not
+  # the main message
+  expect_no_match(msg, "list-type=2.*Check your internet connection")
+})
+
+test_that("taxadb: when every manifest fails, says how many and why", {
+  .ts_state$taxadb_manifests <- NULL
+  local_mocked_bindings(
+    .ts_fetch_text = function(link, ...) {
+      if (grepl("list-type", link)) {
+        return(paste0(
+          "<Prefix>taxadb/2026/</Prefix><Prefix>taxadb/2025/</Prefix>"
+        ))
+      }
+      stop("HTTP status was '503 Service Unavailable'", call. = FALSE)
+    }
+  )
+  expect_error(
+    .ts_taxadb_manifests(refresh = TRUE),
+    "Could not read any of the 2 taxadb snapshot\\(s\\).*503 Service Unavailable"
+  )
+  # a manifest that downloads but is not a manifest
+  local_mocked_bindings(
+    .ts_fetch_text = function(link, ...) {
+      if (grepl("list-type", link)) return("<Prefix>taxadb/2026/</Prefix>")
+      "a,b\n1,2"
+    }
+  )
+  expect_error(
+    .ts_taxadb_manifests(refresh = TRUE),
+    "Could not read any of the 1 taxadb.*no 'provider' and 'schema' columns"
+  )
+})
+
+test_that("taxadb: a failed Parquet download names the host, with no versions hint", {
+  local_mocked_bindings(
+    .ts_fetch = function(url, dest) stop("cannot open URL", call. = FALSE)
+  )
+  url <- paste0(.ts_taxadb_base, "2026/dwc_itis_part_0.parquet")
+  err <- expect_error(
+    .ts_load_download(url, "itis", withr::local_tempdir(), FALSE),
+    "Could not download the taxadb snapshot from data.source.coop"
+  )
+  msg <- conditionMessage(err)
+  expect_match(msg, "Detail: Could not download .*: cannot open URL")
+  expect_no_match(msg, "ts_show_ref_sources")
+  expect_no_match(msg, "Check your internet connection and the URL")
+})
+
+test_that("a failed download from another host keeps the versions hint", {
+  local_mocked_bindings(
+    .ts_fetch = function(url, dest) stop("cannot open URL", call. = FALSE)
+  )
+  expect_error(
+    .ts_load_download(
+      "https://example.org/x.csv", "ppg", withr::local_tempdir(), FALSE
+    ),
+    "ts_show_ref_sources\\(versions = TRUE\\)"
+  )
 })
 
 test_that("the URL hash is deterministic, 8 hex digits, and varies with the URL", {

@@ -22,6 +22,9 @@
 #' a Parquet file (which needs the nanoparquet or the duckdb package; `"itis"`,
 #' `"col"`, `"gbif"`, `"ncbi"`, `"ott"`, `"fb"` and `"slb"` are Parquet files
 #' of the [taxadb](https://docs.ropensci.org/taxadb/) snapshots).
+#' Those seven sources are downloaded from data.source.coop, a site that taxastand
+#' does not control; if it is down, `"wfo"`, `"ppg"`, `url` and `file` still
+#' work (a Parquet file can be downloaded by hand and given as `file`).
 #' The type is found from the contents of the file, not its name. For a Darwin
 #' Core Archive, the file with the taxa (the "core") and its columns are found
 #' from the `meta.xml` file in the archive. All columns are read as text.
@@ -214,9 +217,19 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
     grepl("^https://", url),
     msg = "`url` must be an HTTPS URL (starting with 'https://')"
   )
+  from_taxadb <- startsWith(url, .ts_taxadb_base)
   tryCatch(
-    .ts_cached_download(url, cache_dir, refresh),
+    .ts_cached_download(
+      url, cache_dir, refresh,
+      advice = if (from_taxadb) "" else "\nCheck your internet connection and the URL."
+    ),
     error = function(e) {
+      if (from_taxadb) {
+        stop(.ts_taxadb_error(
+          "Could not download the taxadb snapshot from data.source.coop.",
+          conditionMessage(e)
+        ), call. = FALSE)
+      }
       hint <- if (!is.null(source)) {
         paste0(
           "\nTo see the versions you can use, run ",
@@ -278,7 +291,8 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 }
 
 # Download `url` into the cache (unless it is already there); return the path
-.ts_cached_download <- function(url, cache_dir, refresh) {
+.ts_cached_download <- function(url, cache_dir, refresh,
+                                advice = "\nCheck your internet connection and the URL.") {
   dir <- .ts_cache_dir(cache_dir)
   name <- basename(sub("[?#].*$", "", url))
   if (!nzchar(name)) name <- "download"
@@ -297,8 +311,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
     },
     error = function(e) {
       stop(
-        "Could not download ", url, ": ", conditionMessage(e),
-        "\nCheck your internet connection and the URL.",
+        "Could not download ", url, ": ", conditionMessage(e), advice,
         call. = FALSE
       )
     }

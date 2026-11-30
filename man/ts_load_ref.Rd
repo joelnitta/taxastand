@@ -83,6 +83,9 @@ A file can be a comma- or tab-separated text file (such as \code{.csv}, \code{.t
 a Parquet file (which needs the nanoparquet or the duckdb package; \code{"itis"},
 \code{"col"}, \code{"gbif"}, \code{"ncbi"}, \code{"ott"}, \code{"fb"} and \code{"slb"} are Parquet files
 of the \href{https://docs.ropensci.org/taxadb/}{taxadb} snapshots).
+Those seven sources are downloaded from data.source.coop, a site that taxastand
+does not control; if it is down, \code{"wfo"}, \code{"ppg"}, \code{url} and \code{file} still
+work (a Parquet file can be downloaded by hand and given as \code{file}).
 The type is found from the contents of the file, not its name. For a Darwin
 Core Archive, the file with the taxa (the "core") and its columns are found
 from the \code{meta.xml} file in the archive. All columns are read as text.
