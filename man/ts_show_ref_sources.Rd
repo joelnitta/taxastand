@@ -36,6 +36,12 @@ By default no internet is used. With \code{versions = TRUE}, the versions that c
 be downloaded are looked up (one or two requests per source), which is useful
 to choose the \code{version} of \code{\link{ts_load_ref}()} to use. This can
 take some time (a few seconds, and longer with a slow connection).
+
+The sources \code{"itis"}, \code{"col"}, \code{"gbif"}, \code{"ncbi"}, \code{"ott"}, \code{"fb"} and
+\code{"slb"} are snapshots made by the \href{https://docs.ropensci.org/taxadb/}{taxadb}
+project, kept at data.source.coop, a site that taxastand does not control.
+If it cannot be reached, those sources fail (with a message that says so),
+while \code{"wfo"} and \code{"ppg"} are not affected.
 }
 \examples{
 ts_show_ref_sources()

@@ -12,7 +12,7 @@ api_fixture <- function(name) {
 # serve fixtures instead of the network, by URL
 serve_fixtures <- function(...) {
   files <- c(...)
-  function(link) {
+  function(link, ...) {
     for (pattern in names(files)) {
       if (grepl(pattern, link, fixed = TRUE)) return(api_fixture(files[[pattern]]))
     }
@@ -83,15 +83,19 @@ test_that("taxadb listing and manifests are read from real responses", {
   expect_match(res$url, "taxadb/2026/dwc_col_part_0.parquet", fixed = TRUE)
 })
 
-# Live checks: the services may change their format. Not run on CRAN or CI.
-skip_live <- function() {
-  testthat::skip_on_cran()
-  testthat::skip_on_ci()
-  testthat::skip_if_offline("zenodo.org")
+# Live checks: the services may change their format. They run only when
+# TAXASTAND_LIVE_TESTS=true (see .github/workflows/live-checks.yaml, which runs
+# them every week), so a network problem never fails a check.
+skip_live <- function(...) {
+  testthat::skip_if_not(
+    identical(Sys.getenv("TAXASTAND_LIVE_TESTS"), "true"),
+    "Live checks run only when TAXASTAND_LIVE_TESTS=true"
+  )
+  testthat::skip_if_offline(...)
 }
 
 test_that("live: WFO versions can still be read from Zenodo", {
-  skip_live()
+  skip_live("zenodo.org")
   versions <- .ts_versions_wfo()
   expect_gte(length(versions), 8L)
   expect_true(all(grepl("^[0-9]{4}-[0-9]{2}$", versions)))
@@ -99,8 +103,7 @@ test_that("live: WFO versions can still be read from Zenodo", {
 })
 
 test_that("live: PPG releases can still be read from GitHub", {
-  skip_live()
-  testthat::skip_if_offline("api.github.com")
+  skip_live("api.github.com")
   versions <- .ts_versions_ppg()
   expect_gte(length(versions), 1L)
   expect_true(all(grepl("^v[0-9]", versions)))
@@ -108,10 +111,24 @@ test_that("live: PPG releases can still be read from GitHub", {
 })
 
 test_that("live: taxadb snapshots can still be read from data.source.coop", {
-  skip_live()
-  testthat::skip_if_offline("data.source.coop")
+  skip_live("data.source.coop")
   manifests <- .ts_taxadb_manifests(refresh = TRUE)
   withr::defer(.ts_state$taxadb_manifests <- NULL)
   expect_gte(length(manifests), 1L)
   expect_true(length(.ts_versions_taxadb("itis")) >= 1L)
+})
+
+test_that("live: the latest version of every named source has a file to download", {
+  skip_live()
+  withr::defer(.ts_state$taxadb_manifests <- NULL)
+  .ts_state$taxadb_manifests <- NULL
+  for (id in names(.ts_sources())) {
+    resolved <- .ts_sources()[[id]]$resolve(NULL)
+    headers <- tryCatch(
+      curlGetHeaders(resolved$url, redirect = TRUE),
+      error = function(e) conditionMessage(e)
+    )
+    status <- attr(headers, "status")
+    expect_identical(status, 200L, label = paste0(id, ": ", resolved$url))
+  }
 })

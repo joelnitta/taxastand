@@ -9,6 +9,12 @@
 #' to choose the `version` of \code{\link{ts_load_ref}()} to use. This can
 #' take some time (a few seconds, and longer with a slow connection).
 #'
+#' The sources `"itis"`, `"col"`, `"gbif"`, `"ncbi"`, `"ott"`, `"fb"` and
+#' `"slb"` are snapshots made by the [taxadb](https://docs.ropensci.org/taxadb/)
+#' project, kept at data.source.coop, a site that taxastand does not control.
+#' If it cannot be reached, those sources fail (with a message that says so),
+#' while `"wfo"` and `"ppg"` are not affected.
+#'
 #' @param versions Logical; also list the versions available to download?
 #'   Needs internet. If a source cannot be reached, its versions are `NA` and a
 #'   message says why. Default `FALSE`.
@@ -249,28 +255,58 @@ print.ts_ref_sources <- function(x, ...) {
   if (!refresh && !is.null(.ts_state$taxadb_manifests)) {
     return(.ts_state$taxadb_manifests)
   }
-  xml <- .ts_fetch_text(
-    "https://data.source.coop/cboettig?list-type=2&prefix=taxadb/&delimiter=/"
+  xml <- tryCatch(
+    .ts_fetch_text(
+      "https://data.source.coop/cboettig?list-type=2&prefix=taxadb/&delimiter=/",
+      advice = ""
+    ),
+    error = function(e) {
+      stop(.ts_taxadb_error(
+        "Could not reach the taxadb snapshots on data.source.coop.",
+        conditionMessage(e)
+      ), call. = FALSE)
+    }
   )
   versions <- unique(sub(
     "^<Prefix>taxadb/([^/]*)/</Prefix>$", "\\1",
     regmatches(xml, gregexpr("<Prefix>taxadb/[^/<]*/</Prefix>", xml))[[1]]
   ))
   manifests <- list()
+  reasons <- character()
   for (v in versions) {
     m <- tryCatch(
       utils::read.csv(
-        text = .ts_fetch_text(paste0(.ts_taxadb_base, v, "/manifest.csv")),
+        text = .ts_fetch_text(
+          paste0(.ts_taxadb_base, v, "/manifest.csv"),
+          advice = ""
+        ),
         stringsAsFactors = FALSE, na.strings = ""
       ),
-      error = function(e) NULL
+      error = function(e) {
+        reasons[[v]] <<- conditionMessage(e)
+        NULL
+      }
     )
-    if (!is.null(m) && all(c("provider", "schema") %in% colnames(m))) {
+    if (is.null(m)) next
+    if (all(c("provider", "schema") %in% colnames(m))) {
       manifests[[v]] <- m
+    } else {
+      reasons[[v]] <- paste0(
+        "Could not use ", .ts_taxadb_base, v, "/manifest.csv: ",
+        "it has no 'provider' and 'schema' columns."
+      )
     }
   }
   if (length(manifests) == 0) {
-    stop("Could not find any taxadb snapshots", call. = FALSE)
+    problem <- if (length(versions) == 0) {
+      "Found no taxadb snapshots on data.source.coop."
+    } else {
+      paste0(
+        "Could not read any of the ", length(versions),
+        " taxadb snapshot(s) on data.source.coop."
+      )
+    }
+    stop(.ts_taxadb_error(problem, unique(unname(reasons))[1]), call. = FALSE)
   }
   ord <- order(numeric_version(names(manifests), strict = FALSE),
     decreasing = TRUE
@@ -278,6 +314,18 @@ print.ts_ref_sources <- function(x, ...) {
   manifests <- manifests[ord]
   .ts_state$taxadb_manifests <- manifests
   manifests
+}
+
+# The message for any failure to use the taxadb snapshots: what failed, what
+# the host provides and what still works, then the original reason (`detail`)
+.ts_taxadb_error <- function(problem, detail = NULL) {
+  paste0(
+    problem, " They provide the ITIS, COL, GBIF, NCBI, OTT, FishBase and ",
+    "SeaLifeBase sources. Your connection or the site may be down. ",
+    "The 'wfo' and 'ppg' sources do not use this site, and `file` or `url` ",
+    "in ts_load_ref() work with a Parquet file you downloaded yourself.",
+    if (!is.null(detail) && !is.na(detail)) paste0("\nDetail: ", detail)
+  )
 }
 
 # Versions of taxadb snapshots that have a Darwin Core table for the provider
@@ -421,13 +469,9 @@ print.ts_ref_sources <- function(x, ...) {
 }
 
 # Read the text at a URL (for small files, such as JSON)
-.ts_fetch_text <- function(link) {
+.ts_fetch_text <- function(link, advice = "\nCheck your internet connection.") {
   fail <- function(e) {
-    stop(
-      "Could not get ", link, ": ", conditionMessage(e),
-      "\nCheck your internet connection.",
-      call. = FALSE
-    )
+    stop("Could not get ", link, ": ", conditionMessage(e), advice, call. = FALSE)
   }
   tryCatch(
     {

@@ -327,6 +327,15 @@
   comparisons
 * Fix a dead link in the README ("The Plant List", no longer online; now
   links to a Wayback Machine snapshot)
+* When the taxadb snapshots on data.source.coop (the host of the `"itis"`,
+  `"col"`, `"gbif"`, `"ncbi"`, `"ott"`, `"fb"` and `"slb"` sources) cannot be
+  reached, `ts_load_ref()` and `ts_show_ref_sources(versions = TRUE)` now say
+  so, name the sources that depend on it, say that `"wfo"`, `"ppg"`, `file` and
+  `url` still work, and keep the original reason. They used to blame the
+  internet connection or say only "Could not find any taxadb snapshots" (#162)
+* The parsers of the Zenodo, GitHub and taxadb responses are tested against
+  saved real responses, and a weekly GitHub Action checks that the services
+  still answer in the same format (#161, #162)
 
 # taxastand 2.0.0
 
