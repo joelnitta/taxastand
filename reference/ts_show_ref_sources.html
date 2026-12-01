@@ -108,6 +108,11 @@ versions of each source. To see all of them, also use <code>tidy = TRUE</code>.<
 be downloaded are looked up (one or two requests per source), which is useful
 to choose the <code>version</code> of <code><a href="ts_load_ref.html">ts_load_ref()</a></code> to use. This can
 take some time (a few seconds, and longer with a slow connection).</p>
+<p>The sources <code>"itis"</code>, <code>"col"</code>, <code>"gbif"</code>, <code>"ncbi"</code>, <code>"ott"</code>, <code>"fb"</code> and
+<code>"slb"</code> are snapshots made by the <a href="https://docs.ropensci.org/taxadb/" class="external-link">taxadb</a>
+project, kept at data.source.coop, a site that taxastand does not control.
+If it cannot be reached, those sources fail (with a message that says so),
+while <code>"wfo"</code> and <code>"ppg"</code> are not affected.</p>
     </div>
 
     <div id="ref-examples">
