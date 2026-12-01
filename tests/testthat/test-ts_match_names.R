@@ -608,7 +608,7 @@ test_that("needs_review is TRUE for the types to check, FALSE for the others (#7
     exact = FALSE, autonym = FALSE, punct = FALSE, basionym = FALSE,
     in_author = FALSE, ex_validating = FALSE, rank = FALSE,
     ex_first = TRUE, basionym_in_ex = TRUE, canonical = TRUE, orthvar = TRUE,
-    fuzzy = TRUE, fuzzy_canonical = TRUE, fuzzy_genus = TRUE, no_match = NA
+    fuzzy = TRUE, fuzzy_canonical = TRUE, fuzzy_genus = TRUE, no_match = TRUE
   )
   expect_setequal(names(expected), names(match_type_cases))
   for (type in names(match_type_cases)) {
@@ -656,5 +656,5 @@ test_that("ts_resolve_names() reports needs_review for resolved names (#72)", {
   res <- ts_resolve_names(c("Foo bar L.", "Foo bax Sm.", "Zzz nomatch"), ref)
   expect_identical(res$needs_review[res$query == "Foo bar L."], FALSE)
   expect_identical(res$needs_review[res$query == "Foo bax Sm."], TRUE)
-  expect_identical(res$needs_review[res$query == "Zzz nomatch"], NA)
+  expect_identical(res$needs_review[res$query == "Zzz nomatch"], TRUE)
 })

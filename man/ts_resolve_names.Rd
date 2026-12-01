@@ -129,8 +129,8 @@ matches, \code{NA} otherwise
 \code{\link{ts_match_names}()})
 \item \code{needs_review}: \code{TRUE} if the match type should be checked before use
 (see the table in the "Match types" section of
-\code{\link{ts_match_names}()}), \code{FALSE} if not, and \code{NA} if the name was
-not resolved
+\code{\link{ts_match_names}()}), or if the name was not resolved;
+\code{FALSE} if not
 }
 
 Names that could not be matched or resolve to multiple, different synonyms

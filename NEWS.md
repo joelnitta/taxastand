@@ -34,11 +34,11 @@
   `TRUE` in `ts_match_names()`.
 
 * **New `needs_review` column in `ts_match_names()` and `ts_resolve_names()`
-  (#72).** It is `TRUE` for matches that should be checked before use (the
-  types marked "Check" or "Low" in the table in `?ts_match_names`, and any
-  query with more than one match), `FALSE` for the others, and `NA` when
-  there is no match (`ts_resolve_names()`: when the name was not resolved).
-  Filter on it instead of reading the table: `res[which(res$needs_review), ]`.
+  (#72).** It is `TRUE` for results that need a look from you: the match types
+  marked "Check" or "Low" in the table in `?ts_match_names`, any query with
+  more than one match, and `no_match` (in `ts_resolve_names()`, any name that
+  was not resolved). It is `FALSE` for the others. Filter on it instead of
+  reading the table: `res[which(res$needs_review), ]`.
   `ts_match_names(simple = TRUE)` does not include it.
 
 * **taxastand is now licensed under GPL-3 (was MIT) (#168).** The pure-R

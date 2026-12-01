@@ -125,9 +125,9 @@
 #' | `fuzzy`, `fuzzy_canonical`, `fuzzy_genus` | `NA` | Low | Misspelling is assumed; always verify, using `dist` as a guide. |
 #'
 #' The table gives the usual confidence, not a guarantee. The `needs_review`
-#' column is `TRUE` for the types marked "Check" or "Low", and for any query
-#' with more than one match, so you can filter on it instead of reading the
-#' table: `results[which(results$needs_review), ]`.
+#' column is `TRUE` for the types marked "Check" or "Low", for any query with
+#' more than one match, and for `no_match`, so you can filter on it instead of
+#' reading the table: `results[which(results$needs_review), ]`.
 #'
 #' Fuzzy matching is computed with the
 #' [Levenshtein distance](https://en.wikipedia.org/wiki/Levenshtein_distance)
@@ -209,11 +209,11 @@
 #' - match_side: Which name had the element that the match type ignored
 #'   (`query`, `reference` or `both`), `NA` when not applicable (see the "Match
 #'   types" section). Not included if `simple` is `TRUE`.
-#' - needs_review: `TRUE` if the match should be checked before use: the
-#'   types marked "Check" or "Low" in the table in the "Match types" section,
-#'   and any query that has more than one match (it is not known which is
-#'   meant). `FALSE` for the other matches, and `NA` for `no_match`. Not
-#'   included if `simple` is `TRUE`.
+#' - needs_review: `TRUE` if the result needs a look from you: the match types
+#'   marked "Check" or "Low" in the table in the "Match types" section, any
+#'   query that has more than one match (it is not known which is meant), and
+#'   `no_match`. `FALSE` for the other matches. Not included if `simple` is
+#'   `TRUE`.
 #' - id_query: Unique ID of query
 #' - id_ref: Unique ID of reference
 #' - genus_hybrid_sign_query: Genus hybrid sign in query
@@ -355,15 +355,14 @@ ts_match_names <- function(
   "fuzzy", "fuzzy_canonical", "fuzzy_genus"
 )
 
-# Should a match be checked? `NA` when there is no match. A query with several
-# matches is always checked: it is not known which one is meant.
+# Should a match be checked? A query with no match needs attention too. A query
+# with several matches is always checked: it is not known which one is meant.
 .ts_needs_review <- function(match_type, query) {
-  out <- match_type %in% .ts_review_types
+  out <- match_type %in% c(.ts_review_types, "no_match")
   if (!is.null(query)) {
     n_hits <- stats::ave(seq_along(query), query, FUN = length)
     out <- out | (n_hits > 1 & match_type != "no_match")
   }
-  out[match_type == "no_match"] <- NA
   out
 }
 

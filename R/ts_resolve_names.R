@@ -106,8 +106,8 @@
 #'   \code{\link{ts_match_names}()})
 #' - `needs_review`: `TRUE` if the match type should be checked before use
 #'   (see the table in the "Match types" section of
-#'   \code{\link{ts_match_names}()}), `FALSE` if not, and `NA` if the name was
-#'   not resolved
+#'   \code{\link{ts_match_names}()}), or if the name was not resolved;
+#'   `FALSE` if not
 #'
 #' Names that could not be matched or resolve to multiple, different synonyms
 #' have `NA` for `resolved_name`.
@@ -306,10 +306,9 @@ ts_resolve_names <- function(
     )
   ]
   rownames(results) <- NULL
-  # a name that was not resolved has nothing to check
-  results$needs_review <- ifelse(
-    is.na(results$resolved_name), NA, results$match_type %in% .ts_review_types
-  )
+  # a name that was not resolved needs attention too
+  results$needs_review <- is.na(results$resolved_name) |
+    results$match_type %in% .ts_review_types
   results
 }
 

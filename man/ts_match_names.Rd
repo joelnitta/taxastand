@@ -116,11 +116,11 @@ Dataframe with the following columns (if \code{simple} is \code{FALSE}):
 \item match_side: Which name had the element that the match type ignored
 (\code{query}, \code{reference} or \code{both}), \code{NA} when not applicable (see the "Match
 types" section). Not included if \code{simple} is \code{TRUE}.
-\item needs_review: \code{TRUE} if the match should be checked before use: the
-types marked "Check" or "Low" in the table in the "Match types" section,
-and any query that has more than one match (it is not known which is
-meant). \code{FALSE} for the other matches, and \code{NA} for \code{no_match}. Not
-included if \code{simple} is \code{TRUE}.
+\item needs_review: \code{TRUE} if the result needs a look from you: the match types
+marked "Check" or "Low" in the table in the "Match types" section, any
+query that has more than one match (it is not known which is meant), and
+\code{no_match}. \code{FALSE} for the other matches. Not included if \code{simple} is
+\code{TRUE}.
 \item id_query: Unique ID of query
 \item id_ref: Unique ID of reference
 \item genus_hybrid_sign_query: Genus hybrid sign in query
@@ -285,9 +285,9 @@ matches within \code{max_dist} (the total distance includes the genus edits).
 
 
 The table gives the usual confidence, not a guarantee. The \code{needs_review}
-column is \code{TRUE} for the types marked "Check" or "Low", and for any query
-with more than one match, so you can filter on it instead of reading the
-table: \code{results[which(results$needs_review), ]}.
+column is \code{TRUE} for the types marked "Check" or "Low", for any query with
+more than one match, and for \code{no_match}, so you can filter on it instead of
+reading the table: \code{results[which(results$needs_review), ]}.
 
 Fuzzy matching is computed with the
 \href{https://en.wikipedia.org/wiki/Levenshtein_distance}{Levenshtein distance}
