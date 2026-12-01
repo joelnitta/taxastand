@@ -116,6 +116,11 @@ Dataframe with the following columns (if \code{simple} is \code{FALSE}):
 \item match_side: Which name had the element that the match type ignored
 (\code{query}, \code{reference} or \code{both}), \code{NA} when not applicable (see the "Match
 types" section). Not included if \code{simple} is \code{TRUE}.
+\item needs_review: \code{TRUE} if the match should be checked before use: the
+types marked "Check" or "Low" in the table in the "Match types" section,
+and any query that has more than one match (it is not known which is
+meant). \code{FALSE} for the other matches, and \code{NA} for \code{no_match}. Not
+included if \code{simple} is \code{TRUE}.
 \item id_query: Unique ID of query
 \item id_ref: Unique ID of reference
 \item genus_hybrid_sign_query: Genus hybrid sign in query
@@ -268,7 +273,7 @@ matches within \code{max_dist} (the total distance includes the genus edits).
 
 \strong{What to do next, by match type and side}\tabular{llll}{
    \code{match_type} \tab \code{match_side} \tab Confidence \tab What to do \cr
-   \code{exact}, \code{punct}, \code{autonym}, \code{rank} \tab \code{NA} \tab High \tab Accept. \cr
+   \code{exact}, \code{punct}, \code{autonym}, \code{rank}, \code{manual} \tab \code{NA} \tab High \tab Accept. \cr
    \code{basionym}, \code{in_author} \tab \code{query} or \code{reference} \tab High \tab Accept. If the side is \code{query}, the reference lacks an element you supplied; if \code{reference}, your query lacks one. \cr
    \code{ex_validating} \tab \code{query}, \code{reference} or \code{both} \tab High \tab Accept; the same name under the Code. \cr
    \code{ex_first} \tab \code{query} \tab Check \tab The reference has only the author who proposed the name. Check that the reference name is not a different name by the same author; the reference may be incomplete. \cr
@@ -279,7 +284,10 @@ matches within \code{max_dist} (the total distance includes the genus edits).
 }
 
 
-The table gives the usual confidence, not a guarantee.
+The table gives the usual confidence, not a guarantee. The \code{needs_review}
+column is \code{TRUE} for the types marked "Check" or "Low", and for any query
+with more than one match, so you can filter on it instead of reading the
+table: \code{results[which(results$needs_review), ]}.
 
 Fuzzy matching is computed with the
 \href{https://en.wikipedia.org/wiki/Levenshtein_distance}{Levenshtein distance}

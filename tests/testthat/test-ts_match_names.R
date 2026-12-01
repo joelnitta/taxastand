@@ -553,25 +553,27 @@ test_that("match_side says which name had the ignored element (#167)", {
   ))
 })
 
+# One query/reference pair per match type
+match_type_cases <- list(
+  exact = c("Foo bar L.", "Foo bar L."),
+  autonym = c("Foo baz var. baz", "Foo baz"),
+  punct = c("Foo qux Smith", "Foo qux  smith"),
+  basionym = c("Foo quux (Hook.) Sm.", "Foo quux Sm."),
+  in_author = c("Foo corge Tagawa in Morton", "Foo corge Tagawa"),
+  ex_validating = c("Foo grault Hook. ex Smith", "Foo grault Smith"),
+  rank = c("Foo garply var. alba Kunth", "Foo garply subsp. alba Kunth"),
+  ex_first = c("Foo waldo Willd.", "Foo waldo Willd. ex Schkuhr"),
+  basionym_in_ex = c("Foo fred (A.) Hook. ex Smith", "Foo fred (B.) Hook."),
+  canonical = c("Foo plugh", "Foo plugh Sw."),
+  orthvar = c("Foo sylvestris", "Foo silvestris"),
+  fuzzy = c("Foo thud L.", "Foo thude L."),
+  fuzzy_canonical = c("Foo thud", "Foo thude"),
+  fuzzy_genus = c("Fooo xyzzy", "Foo xyzzy"),
+  no_match = c("Zzz nomatch", "Foo bar L.")
+)
+
 test_that("documented match types are exactly the types that can be returned (#163)", {
-  # One query/reference pair per match type
-  cases <- list(
-    exact = c("Foo bar L.", "Foo bar L."),
-    autonym = c("Foo baz var. baz", "Foo baz"),
-    punct = c("Foo qux Smith", "Foo qux  smith"),
-    basionym = c("Foo quux (Hook.) Sm.", "Foo quux Sm."),
-    in_author = c("Foo corge Tagawa in Morton", "Foo corge Tagawa"),
-    ex_validating = c("Foo grault Hook. ex Smith", "Foo grault Smith"),
-    rank = c("Foo garply var. alba Kunth", "Foo garply subsp. alba Kunth"),
-    ex_first = c("Foo waldo Willd.", "Foo waldo Willd. ex Schkuhr"),
-    basionym_in_ex = c("Foo fred (A.) Hook. ex Smith", "Foo fred (B.) Hook."),
-    canonical = c("Foo plugh", "Foo plugh Sw."),
-    orthvar = c("Foo sylvestris", "Foo silvestris"),
-    fuzzy = c("Foo thud L.", "Foo thude L."),
-    fuzzy_canonical = c("Foo thud", "Foo thude"),
-    fuzzy_genus = c("Fooo xyzzy", "Foo xyzzy"),
-    no_match = c("Zzz nomatch", "Foo bar L.")
-  )
+  cases <- match_type_cases
   returned <- vapply(names(cases), function(type) {
     res <- ts_match_names(
       cases[[type]][1], cases[[type]][2],
@@ -599,4 +601,60 @@ test_that("documented match types are exactly the types that can be returned (#1
     gregexpr("(?<=\\\\item \\\\code\\{)[a-z_]+(?=\\}: )", rd_text, perl = TRUE)
   )[[1]])
   expect_setequal(documented, c(names(cases), "manual"))
+})
+
+test_that("needs_review is TRUE for the types to check, FALSE for the others (#72)", {
+  expected <- c(
+    exact = FALSE, autonym = FALSE, punct = FALSE, basionym = FALSE,
+    in_author = FALSE, ex_validating = FALSE, rank = FALSE,
+    ex_first = TRUE, basionym_in_ex = TRUE, canonical = TRUE, orthvar = TRUE,
+    fuzzy = TRUE, fuzzy_canonical = TRUE, fuzzy_genus = TRUE, no_match = NA
+  )
+  expect_setequal(names(expected), names(match_type_cases))
+  for (type in names(match_type_cases)) {
+    res <- ts_match_names(
+      match_type_cases[[type]][1], match_type_cases[[type]][2],
+      match_autonyms = TRUE, max_dist = 2, max_dist_genus = 2
+    )
+    expect_identical(res$match_type[1], type)
+    expect_identical(res$needs_review, unname(expected[type]), label = type)
+  }
+  # the column follows match_side, and `simple` leaves it out
+  res <- ts_match_names("Foo bar L.", "Foo bar L.")
+  expect_identical(
+    colnames(res)[1:6],
+    c("query", "reference", "match_type", "dist", "match_side", "needs_review")
+  )
+  expect_false(
+    "needs_review" %in% colnames(ts_match_names("Foo bar", "Foo bar", simple = TRUE))
+  )
+  # a manual match was chosen by the user
+  manual <- ts_match_names(
+    "Zzz nomatch", "Foo bar L.",
+    manual_match = data.frame(query = "Zzz nomatch", match = "Foo bar L.")
+  )
+  expect_false(manual$needs_review)
+})
+
+test_that("a query with several matches always needs review (#72)", {
+  # two reference names that differ only in an ex author: both are returned
+  res <- ts_match_names(
+    c("Foo bar Smith", "Foo baz L."),
+    c("Foo bar Hook. ex Smith", "Foo bar DC. ex Smith", "Foo baz L.")
+  )
+  expect_identical(res$match_type[res$query == "Foo bar Smith"], rep("ex_validating", 2))
+  expect_true(all(res$needs_review[res$query == "Foo bar Smith"]))
+  expect_false(res$needs_review[res$query == "Foo baz L."])
+})
+
+test_that("ts_resolve_names() reports needs_review for resolved names (#72)", {
+  ref <- data.frame(
+    taxonID = c("1", "2"), acceptedNameUsageID = c("1", "1"),
+    taxonomicStatus = c("accepted", "synonym"),
+    scientificName = c("Foo bar L.", "Foo baz Sm.")
+  )
+  res <- ts_resolve_names(c("Foo bar L.", "Foo bax Sm.", "Zzz nomatch"), ref)
+  expect_identical(res$needs_review[res$query == "Foo bar L."], FALSE)
+  expect_identical(res$needs_review[res$query == "Foo bax Sm."], TRUE)
+  expect_identical(res$needs_review[res$query == "Zzz nomatch"], NA)
 })

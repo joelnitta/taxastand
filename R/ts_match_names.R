@@ -115,7 +115,7 @@
 #'
 #' | `match_type` | `match_side` | Confidence | What to do |
 #' |---|---|---|---|
-#' | `exact`, `punct`, `autonym`, `rank` | `NA` | High | Accept. |
+#' | `exact`, `punct`, `autonym`, `rank`, `manual` | `NA` | High | Accept. |
 #' | `basionym`, `in_author` | `query` or `reference` | High | Accept. If the side is `query`, the reference lacks an element you supplied; if `reference`, your query lacks one. |
 #' | `ex_validating` | `query`, `reference` or `both` | High | Accept; the same name under the Code. |
 #' | `ex_first` | `query` | Check | The reference has only the author who proposed the name. Check that the reference name is not a different name by the same author; the reference may be incomplete. |
@@ -124,7 +124,10 @@
 #' | `canonical`, `orthvar` | `NA` | Check | The author was ignored or an epithet spelling was folded; check the reference name and its author. |
 #' | `fuzzy`, `fuzzy_canonical`, `fuzzy_genus` | `NA` | Low | Misspelling is assumed; always verify, using `dist` as a guide. |
 #'
-#' The table gives the usual confidence, not a guarantee.
+#' The table gives the usual confidence, not a guarantee. The `needs_review`
+#' column is `TRUE` for the types marked "Check" or "Low", and for any query
+#' with more than one match, so you can filter on it instead of reading the
+#' table: `results[which(results$needs_review), ]`.
 #'
 #' Fuzzy matching is computed with the
 #' [Levenshtein distance](https://en.wikipedia.org/wiki/Levenshtein_distance)
@@ -206,6 +209,11 @@
 #' - match_side: Which name had the element that the match type ignored
 #'   (`query`, `reference` or `both`), `NA` when not applicable (see the "Match
 #'   types" section). Not included if `simple` is `TRUE`.
+#' - needs_review: `TRUE` if the match should be checked before use: the
+#'   types marked "Check" or "Low" in the table in the "Match types" section,
+#'   and any query that has more than one match (it is not known which is
+#'   meant). `FALSE` for the other matches, and `NA` for `no_match`. Not
+#'   included if `simple` is `TRUE`.
 #' - id_query: Unique ID of query
 #' - id_ref: Unique ID of reference
 #' - genus_hybrid_sign_query: Genus hybrid sign in query
@@ -327,6 +335,7 @@ ts_match_names <- function(
 
 # Return only the main columns if `simple`, and a tibble if `tbl_out`
 .ts_match_output <- function(results, simple, tbl_out) {
+  results <- .ts_add_needs_review(results)
   if (simple) {
     results <- results[, c("query", "reference", "match_type")]
   }
@@ -337,6 +346,35 @@ ts_match_names <- function(
 }
 
 # ---- Helpers for ts_match_names() --------------------------------------------
+
+# The match types whose results should be checked before use: the "Check" and
+# "Low" rows of the table in ?ts_match_names. The other types (including
+# `manual`, chosen by the user) are accepted as they are.
+.ts_review_types <- c(
+  "ex_first", "basionym_in_ex", "canonical", "orthvar",
+  "fuzzy", "fuzzy_canonical", "fuzzy_genus"
+)
+
+# Should a match be checked? `NA` when there is no match. A query with several
+# matches is always checked: it is not known which one is meant.
+.ts_needs_review <- function(match_type, query) {
+  out <- match_type %in% .ts_review_types
+  if (!is.null(query)) {
+    n_hits <- stats::ave(seq_along(query), query, FUN = length)
+    out <- out | (n_hits > 1 & match_type != "no_match")
+  }
+  out[match_type == "no_match"] <- NA
+  out
+}
+
+# Add the `needs_review` column after `match_side`
+.ts_add_needs_review <- function(results) {
+  results$needs_review <- .ts_needs_review(results$match_type, results$query)
+  cols <- colnames(results)
+  after <- match("match_side", cols)
+  first <- cols[seq_len(after)]
+  results[, c(first, "needs_review", setdiff(cols, c(first, "needs_review")))]
+}
 
 # Parse the query, run the matching and put the results in order (the
 # arguments are those of ts_match_names())

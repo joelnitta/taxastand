@@ -127,6 +127,10 @@ matches, \code{NA} otherwise
 \item \code{match_side}: Which name had the element that the match type ignored
 (\code{query}, \code{reference} or \code{both}), \code{NA} when not applicable (see
 \code{\link{ts_match_names}()})
+\item \code{needs_review}: \code{TRUE} if the match type should be checked before use
+(see the table in the "Match types" section of
+\code{\link{ts_match_names}()}), \code{FALSE} if not, and \code{NA} if the name was
+not resolved
 }
 
 Names that could not be matched or resolve to multiple, different synonyms
