@@ -27,8 +27,16 @@ infraspecific rank, author and so on), matches them to a reference
 taxonomy that you choose while allowing for spelling differences in the
 epithet and author, and resolves synonyms to their accepted names.
 
+You can try it without installing anything: [resolve names on this
+website](https://joelnitta.github.io/taxastand/articles/resolve.html).
+Paste or upload a list of names, choose a reference taxonomy, and get
+the matches and accepted names in your browser.
+
 ## Learn more
 
+- [Resolve names
+  online](https://joelnitta.github.io/taxastand/articles/resolve.html):
+  query names in your browser, no R needed
 - [The
   basics](https://joelnitta.github.io/taxastand/articles/basics.html):
   the parse, match and resolve workflow

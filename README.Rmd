@@ -26,8 +26,11 @@ Very often different biologists use different synonyms to refer to the same spec
 
 `taxastand` parses each name into its parts (genus, epithet, infraspecific rank, author and so on), matches them to a reference taxonomy that you choose while allowing for spelling differences in the epithet and author, and resolves synonyms to their accepted names.
 
+You can try it without installing anything: [resolve names on this website](https://joelnitta.github.io/taxastand/articles/resolve.html). Paste or upload a list of names, choose a reference taxonomy, and get the matches and accepted names in your browser.
+
 ## Learn more
 
+- [Resolve names online](https://joelnitta.github.io/taxastand/articles/resolve.html): query names in your browser, no R needed
 - [The basics](https://joelnitta.github.io/taxastand/articles/basics.html): the parse, match and resolve workflow
 - [Setting up a reference](https://joelnitta.github.io/taxastand/articles/setup-reference.html): how to choose and prepare a reference for matching
 - [Benchmarks](https://joelnitta.github.io/taxastand/articles/benchmark.html): performance comparison with similar packages
