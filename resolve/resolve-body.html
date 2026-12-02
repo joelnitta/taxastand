@@ -1,0 +1,234 @@
+<style>
+  /* wide page (the article layout is narrow, with a sidebar column) for the results table */
+  .container.template-article { max-width: min(96vw, 1800px); }
+  #main { flex: 0 0 100%; max-width: 100%; }
+  /* results table: scrolls inside its box, header stays in view */
+  #out-wrap { max-height: 32rem; overflow: auto; border: 1px solid var(--bs-border-color); border-radius: .25rem; }
+  #out { margin-bottom: 0; font-size: .875rem; }
+  #out th, #out td { padding: .35rem .6rem; vertical-align: top; }
+  #out thead th {
+    position: sticky; top: 0; z-index: 1;
+    background: var(--bs-body-bg);
+    box-shadow: inset 0 -2px 0 var(--bs-border-color);
+    white-space: nowrap;
+  }
+  #out td.name { min-width: 14rem; }
+  #out td.short { white-space: nowrap; }
+  #out tr.review td { background: #fff3cd; }
+  #out tr.nomatch td { background: #f8d7da; }
+  /* manual matches: a box with an obvious open/close toggle */
+  #manual-box { border: 1px solid var(--bs-border-color); border-radius: .25rem; padding: .5rem .75rem; }
+  #manual-box > summary { list-style: none; cursor: pointer; color: var(--bs-link-color); font-weight: 600; }
+  #manual-box > summary::-webkit-details-marker { display: none; }
+  #manual-box > summary::before { content: "\25B8"; display: inline-block; width: 1.1em; transition: transform .15s; }
+  #manual-box[open] > summary::before { transform: rotate(90deg); }
+  #manual-box > summary:hover .toggle-hint { text-decoration: underline; }
+  #manual-box[open] .toggle-hint { display: none; }
+  .help dt { font-family: var(--bs-font-monospace); font-weight: 600; }
+  .help dd { margin-bottom: .6rem; }
+  .help table { font-size: .875rem; }
+</style>
+
+<p>Match species names to a reference taxonomy and resolve synonyms to accepted names with
+<a href="../reference/ts_resolve_names.html"><code>ts_resolve_names()</code></a>.
+It runs <strong>entirely in your browser</strong> (via <a href="https://docs.r-wasm.org/webr/latest/">webR</a>);
+your names are never sent to a server. The first visit downloads the R runtime (tens of MB).</p>
+
+<ul class="nav nav-tabs mb-3" role="tablist">
+  <li class="nav-item" role="presentation">
+    <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-resolve" type="button" role="tab">Resolve</button>
+  </li>
+  <li class="nav-item" role="presentation">
+    <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-help" type="button" role="tab">How to use</button>
+  </li>
+</ul>
+
+<div class="tab-content">
+
+<!-- ===================================================== Resolve -->
+<div class="tab-pane fade show active" id="tab-resolve" role="tabpanel">
+
+<div id="status" class="alert alert-secondary py-2">Starting R&hellip;</div>
+
+<div class="row g-4">
+  <div class="col-md-6">
+    <h2 class="h5">1. Reference</h2>
+    <select id="source" class="form-select mb-2">
+      <option value="ppg">ppg &ndash; Pteridophyte Phylogeny Group (latest release; CC BY 4.0)</option>
+      <option value="upload">Upload my own (Darwin Core CSV/TSV)</option>
+    </select>
+    <div id="ref-file-box" class="mb-2" hidden>
+      <label for="ref-file" class="form-label small mb-1">Reference file (Darwin Core CSV or tab-separated)</label>
+      <input id="ref-file" type="file" accept=".csv,.tsv,.txt" class="form-control">
+    </div>
+    <p class="small text-muted mb-0">Only the genera in your list (and similar genera, for misspellings) are downloaded.
+    See <a href="#" data-help-link>How to use</a> for the sources and file format.</p>
+  </div>
+  <div class="col-md-6">
+    <h2 class="h5">2. Names</h2>
+    <textarea id="names" rows="6" class="form-control mb-2" placeholder="One name per line, e.g. Asplenium nidus L."></textarea>
+    <label for="names-file" class="form-label small mb-1">Or load names from a text file (one name per line):</label>
+    <input id="names-file" type="file" accept=".txt,.csv" class="form-control mb-2">
+    <div class="d-flex flex-wrap gap-3 align-items-center">
+      <label>Max. distance <input id="max-dist" type="number" min="0" max="10" value="3" class="form-control d-inline-block ms-1" style="width:5rem"></label>
+      <label class="form-check-label"><input id="closest" type="checkbox" class="form-check-input"> Closest fuzzy matches only</label>
+    </div>
+  </div>
+</div>
+
+<details class="mt-3" id="manual-box">
+  <summary>Manual matches (optional) <span class="badge bg-secondary" id="manual-count" hidden></span>
+    <span class="toggle-hint small fw-normal ms-1">click to set your own matches</span></summary>
+  <p class="small text-muted mt-2 mb-2">Match a name yourself: it is matched to the reference name you give, instead of the automatic match
+    (match type <code>manual</code>). The reference name must be written exactly as in the reference, author included, as in the
+    <code>matched_name</code> column. Load a CSV with columns <code>query</code> and <code>match</code>, or type the pairs below.</p>
+  <div class="table-responsive">
+  <table class="table table-sm mb-2" id="manual">
+    <thead><tr><th>Your name (<code>query</code>)</th><th>Reference name (<code>match</code>)</th><th></th></tr></thead>
+    <tbody></tbody>
+  </table>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <button id="manual-add" type="button" class="btn btn-sm btn-outline-secondary">Add row</button>
+    <label class="btn btn-sm btn-outline-secondary mb-0">Load CSV<input id="manual-file" type="file" accept=".csv,.tsv,.txt" hidden></label>
+    <button id="manual-clear" type="button" class="btn btn-sm btn-outline-secondary">Clear</button>
+  </div>
+</details>
+
+<div class="d-flex flex-wrap gap-2 my-3">
+  <button id="run" class="btn btn-primary" disabled>Resolve</button>
+  <button id="download" class="btn btn-outline-secondary" disabled>Download CSV</button>
+  <button id="download-r" class="btn btn-outline-secondary" disabled title="An R script that reproduces these results with the taxastand package">Download R script</button>
+</div>
+
+<div id="out-wrap" hidden><table class="table table-sm" id="out"></table></div>
+<p class="small text-muted mt-2" id="legend" hidden>
+  <span class="px-2" style="background:#fff3cd">yellow</span> needs review &nbsp;
+  <span class="px-2" style="background:#f8d7da">red</span> not resolved
+</p>
+
+</div>
+
+<!-- ===================================================== How to use -->
+<div class="tab-pane fade help" id="tab-help" role="tabpanel">
+
+<h2 class="h4">Steps</h2>
+<ol>
+  <li><strong>Choose a reference.</strong> Your names are matched to the names in this taxonomy.</li>
+  <li><strong>Enter your names</strong>, one per line, or load a text file with one name per line.
+    Authors are optional, but they help: with an author, a name can be matched exactly and homonyms can be told apart.
+    Use standard capitalization, because the parts of a name are recognized by it: genus with a capital first letter,
+    epithets in lower case, and authors as usually written (e.g. <code>Asplenium nidus L.</code>,
+    not <code>asplenium nidus l.</code> or <code>ASPLENIUM NIDUS</code>). Names that cannot be parsed are left out of the results.</li>
+  <li><strong>Click Resolve.</strong> Each name is matched to the reference, then synonyms are resolved to their accepted names.</li>
+  <li><strong>Check the rows marked for review</strong> (yellow) and the unresolved ones (red).
+    If a name was matched wrongly or not at all, add a <strong>manual match</strong> for it and resolve again.</li>
+  <li><strong>Download the results</strong> as CSV, and the <strong>R script</strong> that reproduces them.</li>
+</ol>
+
+<h2 class="h4 mt-4">Manual matches</h2>
+<p>A manual match tells the resolver which reference name one of your names is (<code>manual_match</code> in
+<a href="../reference/ts_match_names.html"><code>ts_match_names()</code></a>). It replaces the automatic match, and the row gets
+match type <code>manual</code>; synonyms are then resolved as usual. Give the reference name exactly as the reference has it,
+author included; copying it from the <code>matched_name</code> column is the easiest way. A reference name that is not in the
+reference stops the run with an error.</p>
+<p>On the <strong>Resolve</strong> tab, click <strong>Manual matches (optional)</strong>, below the options, to open it.
+Each row is one pair: type your name in the left box and the reference name in the right box, and click <strong>Add row</strong>
+for another pair. Or click <strong>Load CSV</strong> to fill the rows from a CSV file with the columns <code>query</code>
+(your name) and <code>match</code> (the reference name); keep the file to use the same matches again.</p>
+
+<h2 class="h4 mt-4">Reproducing the results in R</h2>
+<p><strong>Download R script</strong> (after a run) gives an R script that repeats the run with the
+<a href="https://github.com/joelnitta/taxastand">taxastand</a> package: it installs the exact version of taxastand the page uses,
+loads the same version of the reference, and resolves your names with the same options and manual matches.
+Its header records the date, the versions and the reference's license. Keep it with your results, for example as part of
+the methods of a study. If you used your own reference file, put that file next to the script.</p>
+
+<h2 class="h4 mt-4">Reference taxonomies</h2>
+<p>These are the sources of <a href="../reference/ts_load_ref.html"><code>ts_load_ref()</code></a>.
+Each has its own license, shown in the menu; please cite the source you use.</p>
+<ul>
+  <li><strong>ppg</strong>: the Pteridophyte Phylogeny Group classification of ferns and lycophytes, latest release, from GitHub.</li>
+  <li><strong>wfo</strong>: World Flora Online Plant List (vascular plants and bryophytes).</li>
+  <li><strong>col, gbif, itis, ncbi, ott, fb, slb</strong>: Catalogue of Life, GBIF Backbone, ITIS, NCBI Taxonomy, Open Tree Taxonomy,
+    FishBase and SeaLifeBase, from the <a href="https://docs.ropensci.org/taxadb/">taxadb</a> snapshots
+    (cite taxadb as well: Norman, Chamberlain &amp; Boettiger 2020, <a href="https://doi.org/10.1111/2041-210X.13440">doi:10.1111/2041-210X.13440</a>).</li>
+</ul>
+<p>WFO and the taxadb sources are large, so the page downloads only the genera in your list, plus genera within two letters
+of a genus the source does not have (for misspelled genera). These come from genus-sorted copies of the sources at
+<a href="https://huggingface.co/datasets/joelnitta/taxastand-refs">huggingface.co/datasets/joelnitta/taxastand-refs</a>;
+the results are the same as with the full source.</p>
+<p><strong>Your own reference</strong>: a CSV or tab-separated file in
+<a href="https://dwc.tdwg.org/terms/#taxon">Darwin Core</a> format, with at least these columns:</p>
+<dl>
+  <dt>taxonID</dt><dd>A unique ID for each name.</dd>
+  <dt>scientificName</dt><dd>The name, with its author if known.</dd>
+  <dt>taxonomicStatus</dt><dd>For example <code>accepted</code> or <code>synonym</code>.</dd>
+  <dt>acceptedNameUsageID</dt><dd>For a synonym, the <code>taxonID</code> of its accepted name.</dd>
+</dl>
+
+<h2 class="h4 mt-4">Options</h2>
+<dl>
+  <dt>Max. distance</dt>
+  <dd>The largest number of spelling differences (letters inserted, deleted or substituted) allowed for a fuzzy match;
+    <code>max_dist</code> in R. Default 3. Use 0 to turn off fuzzy matching. A misspelled genus can differ by up to two letters
+    from the reference genus, and those letters count towards this total.</dd>
+  <dt>Closest fuzzy matches only</dt>
+  <dd>When a name has several fuzzy matches, keep only those at the smallest distance (ties are all kept) and drop the more distant ones,
+    which are often unrelated names; <code>closest_only</code> in R.</dd>
+</dl>
+
+<h2 class="h4 mt-4">Result columns</h2>
+<p>A name can have more than one row, when it matched several names in the reference.</p>
+<dl>
+  <dt>query</dt><dd>Your name.</dd>
+  <dt>resolved_name</dt><dd>The accepted name, after resolving synonyms. Empty if the name was not matched,
+    or if its matches lead to more than one accepted name.</dd>
+  <dt>matched_name</dt><dd>The reference name your name was matched to.</dd>
+  <dt>resolved_status</dt><dd>The taxonomic status of the resolved name in the reference (normally <code>accepted</code>).</dd>
+  <dt>matched_status</dt><dd>The taxonomic status of the matched name, for example <code>accepted</code> or <code>synonym</code>.</dd>
+  <dt>match_type</dt><dd>How the name was matched (see below).</dd>
+  <dt>dist</dt><dd>For fuzzy matches, the number of spelling differences between your name and the matched name.</dd>
+  <dt>match_side</dt><dd>For matches that ignore part of the author citation, which name had that part:
+    <code>query</code> (yours), <code>reference</code> or <code>both</code>.</dd>
+  <dt>needs_review</dt><dd><code>TRUE</code> if you should check the row: the match type is less certain (see below),
+    the name matched more than one reference name, or it was not matched or resolved.</dd>
+</dl>
+
+<h2 class="h4 mt-4">Match types</h2>
+<p>Types are tried in this order, and the first that finds a match is reported, so earlier types are more certain.
+Full details are in <a href="../reference/ts_match_names.html#match-types"><code>ts_match_names()</code></a>.</p>
+<div class="table-responsive">
+<table class="table table-sm">
+  <thead><tr><th>match_type</th><th>Meaning</th><th>Review?</th></tr></thead>
+  <tbody>
+    <tr><td><code>exact</code></td><td>Identical, author included.</td><td>No</td></tr>
+    <tr><td><code>punct</code></td><td>Identical apart from spaces, periods, capitals and accents.</td><td>No</td></tr>
+    <tr><td><code>basionym</code></td><td>Identical once the basionym author in parentheses, e.g. <code>(Turcz.)</code>, is dropped.</td><td>No</td></tr>
+    <tr><td><code>in_author</code></td><td>Identical once an <em>in</em> citation is dropped (<code>Tagawa in Morton</code> &rarr; <code>Tagawa</code>).</td><td>No</td></tr>
+    <tr><td><code>ex_validating</code></td><td>Identical once the author before <em>ex</em> is dropped; the same name under the Code.</td><td>No</td></tr>
+    <tr><td><code>rank</code></td><td>Identical apart from the infraspecific rank (<code>var.</code> vs. <code>subsp.</code>).</td><td>No</td></tr>
+    <tr><td><code>ex_first</code></td><td>Matched on the author <em>before</em> <em>ex</em>; usually, but not always, the same name.</td><td>Yes</td></tr>
+    <tr><td><code>basionym_in_ex</code></td><td>Identical once basionym authors and <em>in</em>/<em>ex</em> citations are dropped from both names.</td><td>Yes</td></tr>
+    <tr><td><code>canonical</code></td><td>Genus and epithets identical; the author was ignored (always the case for names without an author).
+      Homonyms can give several matches.</td><td>Yes</td></tr>
+    <tr><td><code>orthvar</code></td><td>Identical once Latin spelling variants are folded (<code>sylvestris</code> = <code>silvestris</code>).</td><td>Yes</td></tr>
+    <tr><td><code>fuzzy</code>, <code>fuzzy_canonical</code></td><td>Within the max. distance of a reference name (with or without the author): a misspelling is assumed.</td><td>Yes, always</td></tr>
+    <tr><td><code>fuzzy_genus</code></td><td>The genus is not in the reference but is close to one that is, and the rest of the name then matches.</td><td>Yes, always</td></tr>
+    <tr><td><code>no_match</code></td><td>Nothing in the reference was close enough.</td><td>Yes</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h2 class="h4 mt-4">Limits</h2>
+<ul>
+  <li>Names are parsed as genus + epithet(s) + author. Names that cannot be parsed, such as a genus alone or a lower-case genus,
+    are left out of the results.</li>
+  <li>Everything runs in your browser, so very long lists are slow; for large jobs, use the
+    <a href="https://github.com/joelnitta/taxastand">taxastand</a> R package.</li>
+</ul>
+
+</div>
+</div>
+
+<script type="module" src="../resolve/resolve.js"></script>
