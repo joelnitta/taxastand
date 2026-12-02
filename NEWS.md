@@ -2,6 +2,16 @@
 
 ## Major changes
 
+* **`ts_load_ref(source = "ncbi")` now keeps only scientific names and their
+  synonyms.** The NCBI Taxonomy gives every name a class, and the common names,
+  acronyms, BLAST names, type material and "authority" entries (which repeat a
+  name with its author) are removed. They could make a name match something that
+  is not a scientific name, and the authority entries gave two result rows for
+  one name. If you need the unfiltered data, get it yourself and give it as
+  `file`. Authors that end with a year, as in NCBI (`"C.Presl, 1836"`), also
+  have the year removed when a reference is formatted, so that names written
+  without it match.
+
 * **The `match_type` values are renamed and a `match_side` column is added
   (#167, #163).** The labels were taxon-tools' and hard to read, and the
   `+`/`-` suffix (which name had an extra element) was hard to remember. The

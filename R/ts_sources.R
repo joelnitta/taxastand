@@ -15,6 +15,15 @@
 #' If it cannot be reached, those sources fail (with a message that says so),
 #' while `"wfo"` and `"ppg"` are not affected.
 #'
+#' The NCBI Taxonomy (`"ncbi"`) is filtered when it is loaded: only the
+#' scientific names and their synonyms are kept. Common names, acronyms, BLAST
+#' names, type material and the other name classes that are not scientific
+#' names are removed, as are the "authority" entries that repeat a name with
+#' its author (the author is already in the name's own entry). If you need the
+#' unfiltered data, you will need to obtain it yourself (for example from the
+#' [taxadb](https://docs.ropensci.org/taxadb/) snapshot) and give it to
+#' \code{\link{ts_load_ref}()} as a `file`.
+#'
 #' @param versions Logical; also list the versions available to download?
 #'   Needs internet. If a source cannot be reached, its versions are `NA` and a
 #'   message says why. Default `FALSE`.
@@ -200,7 +209,8 @@ print.ts_ref_sources <- function(x, ...) {
     ncbi = .ts_taxadb_source(
       "ncbi", "NCBI Taxonomy",
       "Organisms in the sequence databases", "CC0 1.0",
-      "https://www.ncbi.nlm.nih.gov/taxonomy"
+      "https://www.ncbi.nlm.nih.gov/taxonomy",
+      drop_status = .ts_ncbi_drop_status
     ),
     ott = .ts_taxadb_source(
       "ott", "Open Tree Taxonomy (OTT)",
@@ -223,10 +233,27 @@ print.ts_ref_sources <- function(x, ...) {
 # snapshots has a `manifest.csv` that describes the files.
 .ts_taxadb_base <- "https://data.source.coop/cboettig/taxadb/"
 
-.ts_taxadb_source <- function(provider, name, description, license, url) {
+# NCBI gives every name a class. Only "scientific name" (accepted) and the
+# synonym classes are names to match; the rest are not scientific names (common
+# names, acronyms, BLAST names, type material) or only repeat a scientific name
+# with its author ("authority"). They are removed when "ncbi" is loaded. The
+# in-browser resolver's data (the taxastand-refs repository) is filtered the
+# same way, so keep the two lists the same.
+.ts_ncbi_drop_status <- c(
+  "authority", "type material", "includes", "in-part", "common name",
+  "genbank common name", "acronym", "blast name"
+)
+
+.ts_taxadb_source <- function(provider, name, description, license, url,
+                              drop_status = NULL) {
   list(
     name = name,
-    description = paste0(description, " (via taxadb)"),
+    description = paste0(
+      description, " (via taxadb",
+      if (!is.null(drop_status)) "; names that are not scientific names removed",
+      ")"
+    ),
+    drop_status = drop_status,
     license = license,
     citation = paste0(
       name, ", ", url, " Accessed through taxadb: Norman, K.E.A., ",

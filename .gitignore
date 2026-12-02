@@ -11,3 +11,7 @@ inst/doc
 
 # Local output of data-raw/benchmark-vs-taxify.R
 data-raw/benchmark-results/
+
+# built from R/ by pkgdown/build-resolver-src.R (in CI, and before a local preview)
+pkgdown/assets/resolve/taxastand-src.R
+pkgdown/assets/resolve/taxastand-version.json

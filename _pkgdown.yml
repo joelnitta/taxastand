@@ -6,8 +6,15 @@ home:
 redirects:
   - [articles/taxadb.html, articles/setup-reference.html]
 template:
-  params:
-    bootswatch: lumen
+  bootstrap: 5
+  bootswatch: lumen
+navbar:
+  structure:
+    left: [intro, reference, articles, tutorials, news, resolve]
+  components:
+    resolve:
+      text: Resolve names
+      href: articles/resolve.html
 articles:
 - title: Articles
   navbar: ~
@@ -15,6 +22,7 @@ articles:
   - basics
   - setup-reference
   - benchmark
+  - articles/resolve
 reference:
 - title: "Name resolution"
 - contents:

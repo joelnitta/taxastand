@@ -161,6 +161,14 @@ ts_format_ref <- function(
 
   ref <- ref[!is.na(ref$scientificName), , drop = FALSE]
 
+  # Some sources (NCBI) end the author with the year, e.g. "C.Presl, 1836".
+  # Names are written without it, so it would stop them from matching.
+  year <- ",\\s*[0-9]{4}[a-z]?$"
+  ref$scientificName <- sub(year, "", ref$scientificName)
+  if ("scientificNameAuthorship" %in% colnames(ref)) {
+    ref$scientificNameAuthorship <- sub(year, "", ref$scientificNameAuthorship)
+  }
+
   if ("scientificNameAuthorship" %in% colnames(ref)) {
     auth <- ref$scientificNameAuthorship
     add <- !is.na(auth) & !endsWith(ref$scientificName, auth)
