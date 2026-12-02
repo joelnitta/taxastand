@@ -8,7 +8,7 @@ test_that("Input checks work", {
     "ref must be of class"
   )
   expect_error(
-    ts_match_names(10, data.frame(genus = "Foogenus",
+    ts_match_names(10, data.frame(scientificName = "Foogenus",
       stringsAsFactors = FALSE)),
     "query must be of class"
   )
@@ -657,4 +657,43 @@ test_that("ts_resolve_names() reports needs_review for resolved names (#72)", {
   expect_identical(res$needs_review[res$query == "Foo bar L."], FALSE)
   expect_identical(res$needs_review[res$query == "Foo bax Sm."], TRUE)
   expect_identical(res$needs_review[res$query == "Zzz nomatch"], TRUE)
+})
+
+test_that("a Darwin Core table works as ref, with and without manual_match", {
+  mm <- data.frame(
+    query = "Foo bar", match = "Hymenophyllum polyanthos (Sw.) Sw.",
+    stringsAsFactors = FALSE
+  )
+  res <- ts_match_names(
+    "Foo bar", filmy_taxonomy, manual_match = mm, simple = TRUE
+  )
+  expect_equal(res$match_type, "manual")
+  expect_equal(res$reference, mm$match)
+  expect_equal(
+    ts_match_names("Hymenophyllum wilsonii Hook.", filmy_taxonomy)$match_type,
+    "exact"
+  )
+})
+
+test_that("a data frame that is neither parsed nor Darwin Core gets a clear error", {
+  expect_error(
+    ts_match_names("Foo bar", data.frame(x = 1)), "scientificName"
+  )
+})
+
+test_that("ts_resolve_names() takes manual_match", {
+  mm <- data.frame(
+    query = "Foo bar", match = "Hymenophyllum polyanthos (Sw.) Sw.",
+    stringsAsFactors = FALSE
+  )
+  res <- ts_resolve_names("Foo bar", filmy_taxonomy, manual_match = mm)
+  expect_equal(res$match_type, "manual")
+  expect_false(is.na(res$resolved_name))
+  expect_error(
+    ts_resolve_names(
+      ts_match_names("Foo bar", filmy_taxonomy, manual_match = mm),
+      filmy_taxonomy, manual_match = mm
+    ),
+    "character vector"
+  )
 })

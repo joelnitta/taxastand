@@ -88,6 +88,10 @@
 #' the fuzzy hits at the smallest distance (ties are all kept, so real ambiguity
 #' still shows) and drop the more distant ones, which can be unrelated names
 #' when epithets are short. Default: `FALSE`.
+#' @param manual_match Optional. Dataframe of manually matched names with
+#' columns `query` and `match`, as in \code{\link{ts_match_names}()}. Only used
+#' when `query` is a character vector (a `query` that is already matched has
+#' its manual matches in it).
 #' @return Dataframe; results of resolving synonyms in matched taxonomic names.
 #' Includes the following columns:
 #' - `query`: Query name
@@ -140,6 +144,7 @@ ts_resolve_names <- function(
   strip_qualifiers = FALSE,
   exclude_placeholders = TRUE,
   closest_only = FALSE,
+  manual_match = NULL,
   collapse_infra = NULL,
   collapse_infra_exclude = NULL,
   ref_taxonomy = NULL,
@@ -165,7 +170,7 @@ ts_resolve_names <- function(
   match_results <- .ts_resolve_get_matches(
     query, ref_parts$ref_names, closest_only, max_dist, max_dist_genus,
     transpositions, match_canon, match_autonyms, match_autonyms_exclude,
-    strip_qualifiers, exclude_placeholders
+    strip_qualifiers, exclude_placeholders, manual_match
   )
   results <- .ts_resolve_matches(match_results, ref_parts$ref_df)
 
@@ -184,7 +189,12 @@ ts_resolve_names <- function(
 .ts_resolve_get_matches <- function(query, ref_names, closest_only, max_dist,
                                     max_dist_genus, transpositions, match_canon,
                                     match_autonyms, match_autonyms_exclude,
-                                    strip_qualifiers, exclude_placeholders) {
+                                    strip_qualifiers, exclude_placeholders,
+                                    manual_match = NULL) {
+  if (!is.null(manual_match) && !is.character(query)) {
+    stop("manual_match can only be used when `query` is a character vector",
+         call. = FALSE)
+  }
   if (is.character(query)) {
     match_results <- ts_match_names(
       query = query, ref = ref_names, max_dist = max_dist,
@@ -192,7 +202,8 @@ ts_resolve_names <- function(
       match_canon = match_canon, match_autonyms = match_autonyms,
       match_autonyms_exclude = match_autonyms_exclude,
       strip_qualifiers = strip_qualifiers,
-      exclude_placeholders = exclude_placeholders
+      exclude_placeholders = exclude_placeholders,
+      manual_match = manual_match
     )
   } else {
     match_results <- query # already matched with ts_match_names()

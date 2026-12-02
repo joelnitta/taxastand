@@ -17,6 +17,7 @@ ts_resolve_names(
   strip_qualifiers = FALSE,
   exclude_placeholders = TRUE,
   closest_only = FALSE,
+  manual_match = NULL,
   collapse_infra = NULL,
   collapse_infra_exclude = NULL,
   ref_taxonomy = NULL,
@@ -97,6 +98,11 @@ character vector. Default: \code{TRUE}.}
 the fuzzy hits at the smallest distance (ties are all kept, so real ambiguity
 still shows) and drop the more distant ones, which can be unrelated names
 when epithets are short. Default: \code{FALSE}.}
+
+\item{manual_match}{Optional. Dataframe of manually matched names with
+columns \code{query} and \code{match}, as in \code{\link{ts_match_names}()}. Only used
+when \code{query} is a character vector (a \code{query} that is already matched has
+its manual matches in it).}
 
 \item{collapse_infra, collapse_infra_exclude}{Aliases of \code{match_autonyms} and
 \code{match_autonyms_exclude}, kept so that existing code keeps working.}

@@ -2,6 +2,14 @@
 
 ## Major changes
 
+* **`ts_match_names()` accepts a Darwin Core table as `ref`, and
+  `ts_resolve_names()` has a `manual_match` argument (#194).** A table such as
+  `filmy_taxonomy` or the output of `ts_load_ref()` is matched by its
+  `scientificName`, as `ts_resolve_names()` already did. Before, `manual_match`
+  with such a table failed with the misleading error "manually matched
+  reference names not in reference data"; a data frame that is neither parsed
+  names nor has `scientificName` now says so.
+
 * **`ts_load_ref(source = "ncbi")` now keeps only scientific names and their
   synonyms.** The NCBI Taxonomy gives every name a class, and the common names,
   acronyms, BLAST names, type material and "authority" entries (which repeat a
