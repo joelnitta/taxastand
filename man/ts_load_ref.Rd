@@ -86,6 +86,11 @@ of the \href{https://docs.ropensci.org/taxadb/}{taxadb} snapshots).
 Those seven sources are downloaded from data.source.coop, a site that taxastand
 does not control; if it is down, \code{"wfo"}, \code{"ppg"}, \code{url} and \code{file} still
 work (a Parquet file can be downloaded by hand and given as \code{file}).
+The NCBI Taxonomy (\code{"ncbi"}) is filtered: only scientific names and their
+synonyms are kept, and common names, acronyms, BLAST names, type material
+and the "authority" entries (which repeat a name with its author) are
+removed. For unfiltered NCBI data, obtain it yourself and give it as \code{file}
+(or \code{url}), which are not filtered.
 The type is found from the contents of the file, not its name. For a Darwin
 Core Archive, the file with the taxa (the "core") and its columns are found
 from the \code{meta.xml} file in the archive. All columns are read as text.
