@@ -33,6 +33,14 @@
   also in the output of `ts_resolve_names()`, and is left out when `simple` is
   `TRUE` in `ts_match_names()`.
 
+* **New `needs_review` column in `ts_match_names()` and `ts_resolve_names()`
+  (#72).** It is `TRUE` for results that need a look from you: the match types
+  marked "Check" or "Low" in the table in `?ts_match_names`, any query with
+  more than one match, and `no_match` (in `ts_resolve_names()`, any name that
+  was not resolved). It is `FALSE` for the others. Filter on it instead of
+  reading the table: `res[which(res$needs_review), ]`.
+  `ts_match_names(simple = TRUE)` does not include it.
+
 * **taxastand is now licensed under GPL-3 (was MIT) (#168).** The pure-R
   name parsing and matching code was ported from taxon-tools (Cam Webb, GPL-3),
   so it is a derivative work and must be distributed under the same license.

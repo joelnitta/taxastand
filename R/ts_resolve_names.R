@@ -104,6 +104,10 @@
 #' - `match_side`: Which name had the element that the match type ignored
 #'   (`query`, `reference` or `both`), `NA` when not applicable (see
 #'   \code{\link{ts_match_names}()})
+#' - `needs_review`: `TRUE` if the match type should be checked before use
+#'   (see the table in the "Match types" section of
+#'   \code{\link{ts_match_names}()}), or if the name was not resolved;
+#'   `FALSE` if not
 #'
 #' Names that could not be matched or resolve to multiple, different synonyms
 #' have `NA` for `resolved_name`.
@@ -302,6 +306,9 @@ ts_resolve_names <- function(
     )
   ]
   rownames(results) <- NULL
+  # a name that was not resolved needs attention too
+  results$needs_review <- is.na(results$resolved_name) |
+    results$match_type %in% .ts_review_types
   results
 }
 
@@ -375,7 +382,7 @@ ts_resolve_names <- function(
 # Keep, for each query, only the fuzzy matches at the smallest distance
 .ts_closest_fuzzy <- function(match_results) {
   fuzzy <- grepl("^fuzzy", match_results$match_type)
-  min_dist <- ave(
+  min_dist <- stats::ave(
     ifelse(fuzzy, match_results$dist, NA_integer_), match_results$query,
     FUN = function(x) if (all(is.na(x))) NA_integer_ else min(x, na.rm = TRUE)
   )
