@@ -44,6 +44,9 @@ jobs:
           needs: website
 
 
+      - name: Build the in-browser resolver's R code and version file
+        run: Rscript pkgdown/build-resolver-src.R
+
       - name: Deploy package
         run: |
           git config --local user.name "$GITHUB_ACTOR"
