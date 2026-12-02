@@ -149,7 +149,6 @@ ts_load_ref(file = f, version = "example")
 # kept so it is not downloaded again next time.
 ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
 
-# A direct link (HTTPS) to a file works too:
-# ts_load_ref(url = "https://example.org/taxonomy.zip")
+# A direct link (HTTPS) to a file works too, with the `url` argument
 \dontshow{\}) # examplesIf}
 }
