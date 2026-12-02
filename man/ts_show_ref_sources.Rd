@@ -42,6 +42,15 @@ The sources \code{"itis"}, \code{"col"}, \code{"gbif"}, \code{"ncbi"}, \code{"ot
 project, kept at data.source.coop, a site that taxastand does not control.
 If it cannot be reached, those sources fail (with a message that says so),
 while \code{"wfo"} and \code{"ppg"} are not affected.
+
+The NCBI Taxonomy (\code{"ncbi"}) is filtered when it is loaded: only the
+scientific names and their synonyms are kept. Common names, acronyms, BLAST
+names, type material and the other name classes that are not scientific
+names are removed, as are the "authority" entries that repeat a name with
+its author (the author is already in the name's own entry). If you need the
+unfiltered data, you will need to obtain it yourself (for example from the
+\href{https://docs.ropensci.org/taxadb/}{taxadb} snapshot) and give it to
+\code{\link{ts_load_ref}()} as a \code{file}.
 }
 \examples{
 ts_show_ref_sources()

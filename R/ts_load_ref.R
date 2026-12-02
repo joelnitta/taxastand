@@ -25,6 +25,11 @@
 #' Those seven sources are downloaded from data.source.coop, a site that taxastand
 #' does not control; if it is down, `"wfo"`, `"ppg"`, `url` and `file` still
 #' work (a Parquet file can be downloaded by hand and given as `file`).
+#' The NCBI Taxonomy (`"ncbi"`) is filtered: only scientific names and their
+#' synonyms are kept, and common names, acronyms, BLAST names, type material
+#' and the "authority" entries (which repeat a name with its author) are
+#' removed. For unfiltered NCBI data, obtain it yourself and give it as `file`
+#' (or `url`), which are not filtered.
 #' The type is found from the contents of the file, not its name. For a Darwin
 #' Core Archive, the file with the taxa (the "core") and its columns are found
 #' from the `meta.xml` file in the archive. All columns are read as text.
@@ -124,11 +129,13 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 
   info <- list()
   keep <- NULL
+  drop_status <- NULL
   if (!is.null(source)) {
     spec <- .ts_load_source(source, version)
     version <- spec$version
     url <- spec$url
     keep <- spec$keep
+    drop_status <- spec$drop_status
     if (!is.null(keep)) keep <- union(keep, keep_cols)
     info <- spec$info
   }
@@ -147,6 +154,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   info$retrieved <- as.character(Sys.Date())
 
   raw <- .ts_read_table(path, keep = keep, taxon = taxon, rank = rank)
+  raw <- .ts_drop_status(raw, drop_status)
 
   if (!is.null(taxon)) {
     raw <- ts_subset_ref(raw, taxon, rank = rank, col_map = col_map)
@@ -201,6 +209,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
     version = resolved$version,
     url = resolved$url,
     keep = spec$keep,
+    drop_status = spec$drop_status,
     info = c(
       list(
         source = source, name = spec$name, license = spec$license,
@@ -209,6 +218,16 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
       resolved$extra
     )
   )
+}
+
+# Remove the rows whose taxonomicStatus is one of `status` (some sources have
+# rows that are not scientific names; see .ts_ncbi_drop_status)
+.ts_drop_status <- function(raw, status) {
+  if (is.null(status) || !"taxonomicStatus" %in% colnames(raw)) {
+    return(raw)
+  }
+  drop <- tolower(trimws(raw$taxonomicStatus)) %in% status
+  raw[!drop, , drop = FALSE]
 }
 
 # Download (or find in the cache) the file at `url`; return its path

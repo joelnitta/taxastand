@@ -757,3 +757,61 @@ test_that("the URL hash is deterministic, 8 hex digits, and varies with the URL"
   # fixed value: the hash must not change between sessions or versions
   expect_identical(taxastand:::.ts_url_hash("abc"), "0b885c8b")
 })
+
+test_that("ncbi: names that are not scientific names are removed", {
+  x <- data.frame(
+    taxonID = c("1", NA, NA, NA, NA, "2", NA),
+    scientificName = c(
+      "Adiantum raddianum", "Adiantum raddianum C.Presl, 1836",
+      "Adiantum raddianum maidenhair", "Adiantum raddianum type",
+      "Adiantum fern", "Adiantum capillus", "Adiantum capillus-synonym L."
+    ),
+    scientificNameAuthorship = c(
+      "C.Presl, 1836", "C.Presl, 1836", NA, NA, NA, "L., 1753", "L."
+    ),
+    taxonomicStatus = c(
+      "accepted", "authority", "common name", "type material",
+      "genbank common name", "accepted", "synonym"
+    ),
+    acceptedNameUsageID = c("1", "1", "1", "1", "1", "2", "2"),
+    stringsAsFactors = FALSE
+  )
+  f <- withr::local_tempfile(fileext = ".csv")
+  write.csv(x, f, row.names = FALSE, na = "")
+  local_mocked_bindings(
+    .ts_load_source = function(source, version) {
+      list(
+        version = "t", url = "https://example.org/ncbi.csv", keep = NULL,
+        drop_status = .ts_sources()$ncbi$drop_status,
+        info = list(source = "ncbi")
+      )
+    },
+    .ts_fetch = function(url, dest) file.copy(f, dest, overwrite = TRUE)
+  )
+  res <- suppressMessages(
+    ts_load_ref(source = "ncbi", cache_dir = withr::local_tempdir())
+  )
+  # the year is also removed from the author, so a name written without it
+  # matches, and there is one result per name
+  expect_identical(res$scientificName, c(
+    "Adiantum raddianum C.Presl", "Adiantum capillus L.",
+    "Adiantum capillus-synonym L."
+  ))
+  expect_identical(
+    nrow(ts_resolve_names("Adiantum raddianum C.Presl", res)), 1L
+  )
+  # only the NCBI source is filtered, and a file never is
+  srcs <- .ts_sources()
+  expect_identical(
+    names(Filter(function(s) !is.null(s$drop_status), srcs)), "ncbi"
+  )
+  expect_identical(nrow(ts_load_ref(file = f)), 7L)
+})
+
+test_that(".ts_drop_status keeps everything when there is nothing to drop", {
+  x <- data.frame(taxonomicStatus = c("accepted", "authority"))
+  expect_identical(.ts_drop_status(x, NULL), x)
+  expect_identical(.ts_drop_status(x[0, , drop = FALSE], "authority"), x[0, , drop = FALSE])
+  expect_identical(.ts_drop_status(data.frame(a = 1), "authority"), data.frame(a = 1))
+  expect_identical(nrow(.ts_drop_status(x, "authority")), 1L)
+})
