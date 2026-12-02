@@ -319,6 +319,7 @@ ts_match_names <- function(
     missing(match_autonyms_exclude),
     "match_autonyms_exclude", "collapse_infra_exclude"
   )
+  ref <- .ts_ref_as_names(ref)
   .ts_check_match_args(
     query, ref, manual_match, max_dist, max_dist_genus, transpositions,
     match_canon, simple, tbl_out, match_autonyms,
@@ -492,6 +493,22 @@ ts_match_names <- function(
     }
   }
   results
+}
+
+# A Darwin Core table (one with `scientificName` but no parsed-name columns)
+# is matched by its names, as ts_resolve_names() does; any other data frame
+# must be parsed names, and anything else unusable gets a clear error
+.ts_ref_as_names <- function(ref) {
+  if (!inherits(ref, "data.frame")) return(ref)
+  if ("genus_name" %in% colnames(ref)) return(ref)
+  assertthat::assert_that(
+    "scientificName" %in% colnames(ref),
+    msg = paste(
+      "ref is a data frame with neither parsed names (see ts_parse_names())",
+      "nor a `scientificName` column"
+    )
+  )
+  unique(ref$scientificName)
 }
 
 # Validate the arguments of ts_match_names()
