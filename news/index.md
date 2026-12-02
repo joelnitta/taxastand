@@ -4,6 +4,20 @@
 
 ### Major changes
 
+- **[`ts_match_names()`](https://joelnitta.github.io/taxastand/reference/ts_match_names.md)
+  accepts a Darwin Core table as `ref`, and
+  [`ts_resolve_names()`](https://joelnitta.github.io/taxastand/reference/ts_resolve_names.md)
+  has a `manual_match` argument
+  ([\#194](https://github.com/joelnitta/taxastand/issues/194)).** A
+  table such as `filmy_taxonomy` or the output of
+  [`ts_load_ref()`](https://joelnitta.github.io/taxastand/reference/ts_load_ref.md)
+  is matched by its `scientificName`, as
+  [`ts_resolve_names()`](https://joelnitta.github.io/taxastand/reference/ts_resolve_names.md)
+  already did. Before, `manual_match` with such a table failed with the
+  misleading error “manually matched reference names not in reference
+  data”; a data frame that is neither parsed names nor has
+  `scientificName` now says so.
+
 - **`ts_load_ref(source = "ncbi")` now keeps only scientific names and
   their synonyms.** The NCBI Taxonomy gives every name a class, and the
   common names, acronyms, BLAST names, type material and “authority”

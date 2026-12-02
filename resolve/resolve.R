@@ -21,17 +21,12 @@ resolve_names <- function(path_queries, ref, max_dist = 3, closest_only = FALSE,
     manual <- utils::read.csv(
       path_manual, colClasses = "character", encoding = "UTF-8"
     )
+    if (nrow(manual) == 0) manual <- NULL
   }
-  if (is.null(manual) || nrow(manual) == 0) {
-    return(ts_resolve_names(
-      queries, ref, max_dist = max_dist, closest_only = closest_only
-    ))
-  }
-  # ts_resolve_names() has no manual_match, so match first
-  matches <- ts_match_names(
-    queries, ref, manual_match = manual, max_dist = max_dist
+  ts_resolve_names(
+    queries, ref, max_dist = max_dist, closest_only = closest_only,
+    manual_match = manual
   )
-  ts_resolve_names(matches, ref, closest_only = closest_only)
 }
 
 write_resolved <- function(res, path) {

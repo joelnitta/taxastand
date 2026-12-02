@@ -19,6 +19,7 @@ ts_resolve_names(
   strip_qualifiers = FALSE,
   exclude_placeholders = TRUE,
   closest_only = FALSE,
+  manual_match = NULL,
   collapse_infra = NULL,
   collapse_infra_exclude = NULL,
   ref_taxonomy = NULL,
@@ -141,6 +142,14 @@ ts_resolve_names(
   at the smallest distance (ties are all kept, so real ambiguity still
   shows) and drop the more distant ones, which can be unrelated names
   when epithets are short. Default: `FALSE`.
+
+- manual_match:
+
+  Optional. Dataframe of manually matched names with columns `query` and
+  `match`, as in
+  [`ts_match_names()`](https://joelnitta.github.io/taxastand/reference/ts_match_names.md).
+  Only used when `query` is a character vector (a `query` that is
+  already matched has its manual matches in it).
 
 - collapse_infra, collapse_infra_exclude:
 

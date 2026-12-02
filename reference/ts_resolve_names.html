@@ -62,6 +62,7 @@ function resolves synonyms to their accepted names.</p>
 <span>  strip_qualifiers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  exclude_placeholders <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  closest_only <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  manual_match <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  collapse_infra <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  collapse_infra_exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  ref_taxonomy <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -165,6 +166,13 @@ character vector. Default: <code>TRUE</code>.</p></dd>
 the fuzzy hits at the smallest distance (ties are all kept, so real ambiguity
 still shows) and drop the more distant ones, which can be unrelated names
 when epithets are short. Default: <code>FALSE</code>.</p></dd>
+
+
+<dt id="arg-manual-match">manual_match<a class="anchor" aria-label="anchor" href="#arg-manual-match"></a></dt>
+<dd><p>Optional. Dataframe of manually matched names with
+columns <code>query</code> and <code>match</code>, as in <code><a href="ts_match_names.html">ts_match_names()</a></code>. Only used
+when <code>query</code> is a character vector (a <code>query</code> that is already matched has
+its manual matches in it).</p></dd>
 
 
 <dt id="arg-collapse-infra-collapse-infra-exclude">collapse_infra, collapse_infra_exclude<a class="anchor" aria-label="anchor" href="#arg-collapse-infra-collapse-infra-exclude"></a></dt>
