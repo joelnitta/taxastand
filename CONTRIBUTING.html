@@ -80,7 +80,7 @@
 <ol style="list-style-type: decimal"><li>Fork the repo and create a new branch from <code>main</code>.</li>
 <li>Make your change.</li>
 <li>If you’ve changed code, add or update tests as needed.</li>
-<li>Update documentation if you’ve changed function behavior or arguments (run <code>devtools::document()</code> to regenerate <code>.Rd</code> files after editing roxygen comments).</li>
+<li>Update documentation if you’ve changed function behavior or arguments (run <code><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">devtools::document()</a></code> to regenerate <code>.Rd</code> files after editing roxygen comments).</li>
 <li>Make sure the package passes checks locally before opening a PR (see below).</li>
 <li>Push your branch and open a pull request describing the change.</li>
 </ol><p>For small fixes (typos, obvious bugs), feel free to skip the issue and go straight to a pull request.</p>
@@ -89,10 +89,10 @@
 <h2 id="running-checks-locally">Running checks locally<a class="anchor" aria-label="anchor" href="#running-checks-locally"></a></h2>
 <div class="sourceCode" id="cb1"><pre class="downlit sourceCode r">
 <code class="sourceCode R"><span><span class="co"># Install development dependencies</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">install_dev_deps</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/install_deps.html" class="external-link">install_dev_deps</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Run the test suite</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">test</span><span class="op">(</span><span class="op">)</span></span>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/test.html" class="external-link">test</a></span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Check code style (uses the .lintr config in this repo)</span></span>
 <span><span class="fu">lintr</span><span class="fu">::</span><span class="fu">lint_package</span><span class="op">(</span><span class="op">)</span></span>
@@ -101,7 +101,7 @@
 <span><span class="fu">styler</span><span class="fu">::</span><span class="fu">style_pkg</span><span class="op">(</span><span class="op">)</span></span>
 <span></span>
 <span><span class="co"># Full package check (mirrors CI)</span></span>
-<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu">check</span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
+<span><span class="fu">devtools</span><span class="fu">::</span><span class="fu"><a href="https://devtools.r-lib.org/reference/check.html" class="external-link">check</a></span><span class="op">(</span><span class="op">)</span></span></code></pre></div>
 </div>
 <div class="section level2">
 <h2 id="code-style">Code style<a class="anchor" aria-label="anchor" href="#code-style"></a></h2>
@@ -109,7 +109,7 @@
 </div>
 <div class="section level2">
 <h2 id="documentation-infrastructure">Documentation infrastructure<a class="anchor" aria-label="anchor" href="#documentation-infrastructure"></a></h2>
-<p>Function documentation is written as <a href="https://roxygen2.r-lib.org/" class="external-link">roxygen2</a> comments above each function in <code>R/</code>, not edited directly in <code>man/</code>. Run <code>devtools::document()</code> to regenerate <code>.Rd</code> files and <code>NAMESPACE</code> after changing roxygen comments.</p>
+<p>Function documentation is written as <a href="https://roxygen2.r-lib.org/" class="external-link">roxygen2</a> comments above each function in <code>R/</code>, not edited directly in <code>man/</code>. Run <code><a href="https://devtools.r-lib.org/reference/document.html" class="external-link">devtools::document()</a></code> to regenerate <code>.Rd</code> files and <code>NAMESPACE</code> after changing roxygen comments.</p>
 </div>
 <div class="section level2">
 <h2 id="package-lifecycle">Package lifecycle<a class="anchor" aria-label="anchor" href="#package-lifecycle"></a></h2>
