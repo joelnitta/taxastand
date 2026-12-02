@@ -1,0 +1,16 @@
+---
+title: "Resolve names online"
+description: "Match names to a reference taxonomy in your browser, without installing R."
+toc: false
+---
+
+```{r, echo=FALSE, results="asis"}
+# The page itself (HTML, JavaScript and the R code it runs under webR) is in
+# pkgdown/assets/resolve/, which pkgdown copies to the site's resolve/ folder
+cat(
+  "```{=html}",
+  readLines("../../pkgdown/assets/resolve/resolve-body.html"),
+  "```",
+  sep = "\n"
+)
+```
