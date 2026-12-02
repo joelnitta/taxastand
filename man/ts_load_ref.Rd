@@ -128,7 +128,7 @@ Checking that the data are what you expect is up to you: the
 Core taxonomic data. Check the license of the data before reusing it.
 }
 \examples{
-# Read a reference from a file (no download)
+# Read a reference from a file, with no download
 f <- tempfile(fileext = ".csv")
 write.csv(
   data.frame(
@@ -144,11 +144,11 @@ write.csv(
 ts_load_ref(file = f, version = "example")
 
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
-# Download a named source (needs internet) and keep only one family. The
+# Download a named source, which needs internet, and keep only one family. The
 # file goes to a temporary folder unless you give `cache_dir`, where it is
 # kept so it is not downloaded again next time.
 ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
 
-# A direct link (HTTPS) to a file works too, with the `url` argument
+# A direct HTTPS link to a file works too, with the `url` argument
 \dontshow{\}) # examplesIf}
 }
