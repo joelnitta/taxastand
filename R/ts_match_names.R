@@ -464,7 +464,7 @@ ts_match_names <- function(
   list(parsed = parsed, query = query, replacement = replacement)
 }
 
-# Run the matching engine (one row per match; see .tt_assemble() for the
+# Run the matching engine (one row per match; see .ts_assemble() for the
 # columns) and add back in the original search terms (query and reference)
 .ts_run_matching <- function(query_parsed_df, variants, query, ref, ref_prep,
                              max_dist, match_canon, max_dist_genus,
@@ -473,7 +473,7 @@ ts_match_names <- function(
   if (!is.null(variants)) {
     parsed_all <- rbind(query_parsed_df, variants$parsed)
   }
-  results <- tt_matchnames(
+  results <- .ts_matchnames(  # nolint: object_usage_linter.
     query = parsed_all,
     ref = ref_prep$parsed,
     ref_keys = ref_prep$keys,
@@ -686,7 +686,7 @@ ts_match_names <- function(
 .ts_autonym_key <- function(genus, epithet) {
   genus[is.na(genus)] <- ""
   epithet[is.na(epithet)] <- ""
-  paste0(tt_depunct(genus), .tt_orthfold(tt_depunct(epithet)))
+  paste0(.ts_depunct(genus), .ts_orthfold(.ts_depunct(epithet)))  # nolint: object_usage_linter.
 }
 
 # Keys (see .ts_autonym_key()) of the genus and species of the autonyms in the
@@ -705,7 +705,7 @@ ts_match_names <- function(
   infra[is.na(infra)] <- ""
   epithet[is.na(epithet)] <- ""
   same <- nzchar(infra) &
-    .tt_orthfold(tt_depunct(epithet)) == .tt_orthfold(tt_depunct(infra))
+    .ts_orthfold(.ts_depunct(epithet)) == .ts_orthfold(.ts_depunct(infra))  # nolint: object_usage_linter.
   unique(.ts_autonym_key(genus[same], epithet[same]))
 }
 
@@ -762,7 +762,7 @@ ts_match_names <- function(
     # label the reference rows as the character path does ("ref-<row>")
     reference$id <- sprintf("ref-%d", seq_len(nrow(reference)))
     keep_keys <- .ts_genus_keep_keys(
-      query_parsed_df, tt_depunct(reference$genus_name), max_dist_genus
+      query_parsed_df, .ts_depunct(reference$genus_name), max_dist_genus  # nolint: object_usage_linter.
     )
     parsed <- .ts_filter_parsed_reference(reference, keep_keys)
     return(list(

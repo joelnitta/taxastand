@@ -79,9 +79,9 @@ print.ts_reference <- function(x, ...) {
 #   loaded                genus keys already in the pool
 #   row                   position of each pool record in the reference
 #   genus_key             genus key of each pool record
-#   code, genus, fields,  as returned by .tt_record_keys(), concatenated over
+#   code, genus, fields,  as returned by .ts_record_keys(), concatenated over
 #   no_auth, auct         the batches
-#   batches               one .tt_record_keys() object per batch, whose lazy
+#   batches               one .ts_record_keys() object per batch, whose lazy
 #                         key(method) fills `keys` (the pool-wide key vectors,
 #                         extended batch by batch as they are asked for)
 .ts_new_reference <- function(
@@ -89,7 +89,7 @@ print.ts_reference <- function(x, ...) {
   taxonomy = NULL
 ) {
   genus_key <- .ts_raw_genus_key(names)
-  empty <- .tt_record_keys(.ts_empty_parsed_df())
+  empty <- .ts_record_keys(.ts_empty_parsed_df())  # nolint: object_usage_linter.
   state <- new.env(parent = emptyenv())
   state$loaded <- character()
   state$row <- integer()
@@ -142,7 +142,7 @@ print.ts_reference <- function(x, ...) {
   # back to their position in the reference. The ID encodes that position.
   rows <- rows[match(parsed$name, ref$names[rows])]
   parsed$id <- sprintf("ref-%d", rows)
-  batch <- .tt_record_keys(parsed)
+  batch <- .ts_record_keys(parsed)  # nolint: object_usage_linter.
   st$loaded <- c(st$loaded, cold)
   st$row <- c(st$row, rows)
   st$genus_key <- c(st$genus_key, ref$genus_key[rows])

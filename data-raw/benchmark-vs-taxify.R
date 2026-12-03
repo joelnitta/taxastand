@@ -217,7 +217,7 @@ discriminates <- function(run) {
   # different author's name as `exact`)
   held_q <- function(q) {
     f <- h$full[h$query == q]
-    any(tt_depunct(f) == tt_depunct(q))
+    any(.ts_depunct(f) == .ts_depunct(q))  # nolint: object_usage_linter.
   }
   held <- vapply(pairs$a, held_q, NA) & vapply(pairs$b, held_q, NA)
   ok <- !is.na(aa) & !is.na(bb_)

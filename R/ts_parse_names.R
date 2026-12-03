@@ -86,7 +86,7 @@ ts_parse_names <- function(
   taxa_tbl <- ts_make_name_df(taxa)
 
   # Parse names
-  parsed_names <- tt_parsenames(taxa_tbl$name, strip_qualifiers)
+  parsed_names <- .ts_parsenames(taxa_tbl$name, strip_qualifiers)  # nolint: object_usage_linter.
   parsed_names$id <- taxa_tbl$id
   parsed_names$fail <- rowSums(!is.na(parsed_names[, .ts_name_parts])) == 0
   parsed_names <- .ts_drop_unparsed(

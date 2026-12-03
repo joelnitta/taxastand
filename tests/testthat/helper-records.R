@@ -24,7 +24,7 @@ rec <- function(x) {
   out
 }
 
-# tt_matchnames() on parsed names written as strings (see `rec()`)
+# .ts_matchnames() on parsed names written as strings (see `rec()`)
 match_rec <- function(query, ref, ...) {
-  tt_matchnames(rec(query), rec(ref), ...)
+  .ts_matchnames(rec(query), rec(ref), ...)  # nolint: object_usage_linter.
 }
