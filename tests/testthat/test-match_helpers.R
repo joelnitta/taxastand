@@ -217,8 +217,8 @@ test_that(".ts_match_parsed handles no queries; .ts_osa handles empty strings", 
   expect_identical(.ts_osa(c("a", "b"), ""), 2L)
 })
 
-test_that(".ts_parse_strings returns the seven parts, NA where absent or failed", {
-  res <- .ts_parse_strings(c(
+test_that(".ts_parse_name_strings returns the seven parts, NA where absent or failed", {
+  res <- .ts_parse_name_strings(c(
     "Foo x bar var. baz (L.) Sm.", "Foo bar", "Foo", "Foo bar|baz L.", "x Foo bar"
   ))
   expect_identical(colnames(res), .ts_name_parts)
@@ -235,8 +235,8 @@ test_that(".ts_parse_strings returns the seven parts, NA where absent or failed"
   expect_identical(res$genus_hybrid_sign[5], "\u00d7")
 })
 
-test_that(".ts_parse_strings returns nothing for no names", {
-  res <- .ts_parse_strings(character(0))
+test_that(".ts_parse_name_strings returns nothing for no names", {
+  res <- .ts_parse_name_strings(character(0))
   expect_identical(nrow(res), 0L)
   expect_identical(colnames(res), .ts_name_parts)
 })

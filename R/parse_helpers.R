@@ -207,7 +207,7 @@
 #' @return Data frame with the columns in `.ts_name_parts`.
 #' @keywords internal
 #' @noRd
-.ts_parse_strings <- function(names, strip_qualifiers = FALSE) {
+.ts_parse_name_strings <- function(names, strip_qualifiers = FALSE) {
   name <- enc2utf8(names)
 
   # Optional taxastand extension: strip open-nomenclature qualifiers before

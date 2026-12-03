@@ -2,7 +2,7 @@
 #'
 #' @param taxa Character vector; taxon names to be parsed by
 #' \code{\link{ts_parse_names}()} (via the internal pure-R parsing engine,
-#' `.ts_parse_strings()`). Missing values not allowed. Must all be unique.
+#' `.ts_parse_name_strings()`). Missing values not allowed. Must all be unique.
 #'
 #' @return Dataframe with two columns: `id` and `name`
 #' @keywords internal

@@ -246,7 +246,10 @@
     max_dist_genus = as.numeric(max_dist_genus),
     transpositions = transpositions
   )
-  # Exact and rule-based stages, most certain first
+  # Matching runs in stages, most certain first. Each stage is one rule: it
+  # tries only the queries still unmatched (`m$pending`), and the ones it
+  # matches get their match type and leave `m$pending`.
+  # Exact and rule-based stages
   .ts_stage_same_key(m, "exact", "exact")
   .ts_stage_same_key(m, "punct", "punct")
   .ts_stage_vs_punct(m, "basionym", "basionym")
