@@ -1,16 +1,10 @@
-# Pure-R reimplementation of taxon-tools `matchnames` (the `-F` / ALLFUZZY,
-# non-interactive mode, which is the only mode taxastand uses).
+# Name matching: match query names to reference names in stages, from the
+# strictest rule (an exact match) to the loosest (fuzzy matching).
 #
 # Copyright (c) Cam Webb, 2018 (taxon-tools, GPL-3), and Joel Nitta, 2026.
-# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md).
-#
-# Originally ported from the gawk script `matchnames` in taxon-tools v1.3.0
-# (camwebb/taxon-tools, upstream commit 8f8b5e2). Strict fidelity to it is
-# NOT a goal: taxastand aims to be
-# accurate, fast, and flexible, so this code may diverge from the original.
-# The interactive `-f`
-# matching, the `-m` manual-choices file, and stdin prompting are intentionally
-# omitted (out of scope; never invoked by taxastand).
+# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md). The
+# staged approach was ported from taxon-tools and has since been changed and
+# extended here.
 #
 # Input is a data frame of parsed names, as made by ts_parse_names(): the
 # columns id, genus_hybrid_sign, genus_name, species_hybrid_sign,
@@ -20,10 +14,10 @@
 # Fuzzy matching uses base adist() (Levenshtein distance); a pair is a fuzzy
 # match when the distance is <= max_dist.
 
-# Collapse internal/leading/trailing spaces (matchnames `cleanspaces`). Needed
+# Collapse internal, leading and trailing spaces. Needed
 # because `query` and `ref` can be parsed data frames edited by the user, whose
 # fields may contain stray spaces (test-legacy-behaviors.R).
-.ts_cleanspaces <- function(x) {
+.ts_clean_spaces <- function(x) {
   gsub("^ +| +$", "", gsub(" {2,}", " ", x, perl = TRUE), perl = TRUE)
 }
 
@@ -31,7 +25,7 @@
 # (ICN Art. 60-61 variants): ae/oe -> e, y -> i, ph -> f, rh -> r, th -> t and
 # a final ii -> i. `x` must already be depunctuated (lower-case ASCII), so e.g.
 # "sylvestris" and "silvestris" both become "silvestris".
-.ts_orthfold <- function(x) {
+.ts_fold_orthography <- function(x) {
   x <- gsub("ae|oe", "e", x, perl = TRUE)
   x <- gsub("ii$", "i", x, perl = TRUE)
   x <- gsub("y", "i", x, fixed = TRUE)
@@ -40,10 +34,10 @@
   gsub("th", "t", x, fixed = TRUE)
 }
 
-# Take the fields matchnames needs from a data frame of parsed names and clean
-# them (read_data lines 154-158): cleanspaces; missing values become "". The
-# original also blanked the strings NULL and \N (SQL-dump nulls); that is not
-# done here, as a real value such as an author "NULL" must be kept (#173).
+# Take the fields the matcher needs from a data frame of parsed names and clean
+# them: collapse spaces, and turn missing values into "". The strings "NULL"
+# and "\N" (SQL-dump nulls) are kept, as a real value such as an author
+# "NULL" must not be erased (#173).
 .ts_clean_fields <- function(parsed) {
   assertthat::assert_that(
     inherits(parsed, "data.frame"),
@@ -60,7 +54,7 @@
   field <- function(x) {
     x <- as.character(x)
     x[is.na(x)] <- ""
-    .ts_cleanspaces(enc2utf8(x))
+    .ts_clean_spaces(enc2utf8(x))
   }
   list(
     id = enc2utf8(as.character(parsed$id)),
@@ -75,7 +69,7 @@
 }
 
 # The orthographic-variant keys of the records whose epithets contain a letter
-# group that .ts_orthfold() changes; all other records have the same key as
+# group that .ts_fold_orthography() changes; all other records have the same key as
 # `out`, their punct / canon key
 .ts_orth_key <- function(out, f, method) {
   i <- grep(
@@ -85,22 +79,22 @@
   if (method == "orthvar") {
     out[i] <- paste0(
       .ts_depunct(paste0(f$genus_sign, f$genus, f$species_sign))[i],  # nolint: object_usage_linter.
-      .ts_orthfold(.ts_depunct(f$epithet[i])),
+      .ts_fold_orthography(.ts_depunct(f$epithet[i])),
       .ts_depunct(f$rank[i]),
-      .ts_orthfold(.ts_depunct(f$infra_epithet[i])),
+      .ts_fold_orthography(.ts_depunct(f$infra_epithet[i])),
       .ts_depunct(f$author[i])
     )
   } else {
     out[i] <- paste0(
       .ts_depunct(f$genus[i]),  # nolint: object_usage_linter.
-      .ts_orthfold(.ts_depunct(f$epithet[i])),
-      .ts_orthfold(.ts_depunct(f$infra_epithet[i]))
+      .ts_fold_orthography(.ts_depunct(f$epithet[i])),
+      .ts_fold_orthography(.ts_depunct(f$infra_epithet[i]))
     )
   }
   out
 }
 
-# Take the fields matchnames needs from a data frame of parsed names.
+# Take the fields the matcher needs from a data frame of parsed names.
 # Returns a list of equal-length vectors plus `key(method)`, which computes
 # (and memoizes) the comparison key for a match method only when first asked
 # for, so a method no query ever reaches costs nothing.
@@ -111,7 +105,7 @@
   name_only <- paste0(
     f$genus_sign, f$genus, f$species_sign, f$epithet, f$rank, f$infra_epithet
   )
-  exact <- .ts_cleanspaces(paste(
+  exact <- .ts_clean_spaces(paste(
     f$genus_sign, f$genus, f$species_sign, f$epithet, f$rank, f$infra_epithet,
     author
   ))
@@ -241,7 +235,7 @@
 #' @importFrom stats setNames
 #' @importFrom utils adist
 #' @noRd
-.ts_matchnames <- function(query, ref, max_dist = 3,
+.ts_match_parsed <- function(query, ref, max_dist = 3,
                           match_canon = FALSE,
                           max_dist_genus = 0,
                           transpositions = FALSE, ref_keys = NULL) {
@@ -264,14 +258,14 @@
   .ts_stage_same_key(m, "rank", "rank")
   .ts_stage_same_key(m, "orthvar", "orthvar")
 
-  .ts_stages_canon_fuzzy(m, match_canon)
+  .ts_stages_canon_and_fuzzy(m, match_canon)
 
   .ts_assemble(m)
 }
 
 # The stages after the rule-based ones: canonical-name matches (if allowed) and
 # fuzzy matches, for what is still unmatched
-.ts_stages_canon_fuzzy <- function(m, match_canon) {
+.ts_stages_canon_and_fuzzy <- function(m, match_canon) {
   qrec <- m$query
   rrec <- m$ref
   # auct.: only a canonical-form match is allowed, else no_match
@@ -289,9 +283,9 @@
   others <- m$pending[!qrec$auct[m$pending]]
   others <- others[qrec$genus[others] %in% rrec$genus]
   canon <- others[qrec$no_auth[others]]
-  if (length(canon)) .ts_stage_canonfuzzy(m, canon)
+  if (length(canon)) .ts_stage_fuzzy_canon(m, canon)
   whole <- others[!qrec$no_auth[others]]
-  if (length(whole)) .ts_stage_allfuzzy(m, whole)
+  if (length(whole)) .ts_stage_fuzzy_whole(m, whole)
 
   # Optional canonical-form match for anything still unmatched
   others <- m$pending[!qrec$auct[m$pending]]
@@ -305,7 +299,7 @@
   # Genus-level fuzzy matching for queries whose genus is not in the reference
   others <- m$pending[!qrec$auct[m$pending]]
   others <- others[!qrec$genus[others] %in% rrec$genus]
-  if (m$max_dist_genus > 0 && length(others)) .ts_stage_genusfuzzy(m, others)
+  if (m$max_dist_genus > 0 && length(others)) .ts_stage_fuzzy_genus(m, others)
 }
 
 # ---- Matching state and stages -----------------------------------------------
@@ -463,7 +457,7 @@
 # canonical name are returned ("canonical"); failing that, those whose
 # canonical name differs only by Latin spelling variants ("orthvar");
 # failing that, all within max_dist ("fuzzy_canonical").
-.ts_stage_canonfuzzy <- function(m, idx) {
+.ts_stage_fuzzy_canon <- function(m, idx) {
   rcf <- m$ref$key("canon")
   qcf <- m$query$key("canon")
   orth <- NULL # canonical orthvar keys, built when first needed
@@ -498,7 +492,7 @@
 }
 
 # Stage: every same-genus ref within max_dist of the whole (depunctuated) name
-.ts_stage_allfuzzy <- function(m, idx) {
+.ts_stage_fuzzy_whole <- function(m, idx) {
   rpunct <- m$ref$key("punct")
   qpunct <- m$query$key("punct")
   for (qi in idx) {
@@ -519,7 +513,7 @@
 # stages (author-less queries on the canonical name, others on the whole name),
 # with the total distance, genus edits included, limited by `max_dist`. Match
 # type "fuzzy_genus".
-.ts_stage_genusfuzzy <- function(m, idx) {
+.ts_stage_fuzzy_genus <- function(m, idx) {
   ref_genera <- unique(m$ref$genus)
   ref_genera_key <- .ts_depunct(ref_genera)  # nolint: object_usage_linter.
   keys <- list(

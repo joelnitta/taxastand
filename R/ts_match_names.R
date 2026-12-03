@@ -473,7 +473,7 @@ ts_match_names <- function(
   if (!is.null(variants)) {
     parsed_all <- rbind(query_parsed_df, variants$parsed)
   }
-  results <- .ts_matchnames(  # nolint: object_usage_linter.
+  results <- .ts_match_parsed(  # nolint: object_usage_linter.
     query = parsed_all,
     ref = ref_prep$parsed,
     ref_keys = ref_prep$keys,
@@ -686,7 +686,7 @@ ts_match_names <- function(
 .ts_autonym_key <- function(genus, epithet) {
   genus[is.na(genus)] <- ""
   epithet[is.na(epithet)] <- ""
-  paste0(.ts_depunct(genus), .ts_orthfold(.ts_depunct(epithet)))  # nolint: object_usage_linter.
+  paste0(.ts_depunct(genus), .ts_fold_orthography(.ts_depunct(epithet)))  # nolint: object_usage_linter.
 }
 
 # Keys (see .ts_autonym_key()) of the genus and species of the autonyms in the
@@ -705,7 +705,7 @@ ts_match_names <- function(
   infra[is.na(infra)] <- ""
   epithet[is.na(epithet)] <- ""
   same <- nzchar(infra) &
-    .ts_orthfold(.ts_depunct(epithet)) == .ts_orthfold(.ts_depunct(infra))  # nolint: object_usage_linter.
+    .ts_fold_orthography(.ts_depunct(epithet)) == .ts_fold_orthography(.ts_depunct(infra))  # nolint: object_usage_linter.
   unique(.ts_autonym_key(genus[same], epithet[same]))
 }
 

@@ -1,5 +1,5 @@
-# Pin the current output of behaviors inherited from the taxon-tools engines
-# (audit: #166). Each test states what happens today, so a later change to one
+# Pin the current output of behaviors inherited from the parsing and matching
+# code (audit: #166). Each test states what happens today, so a later change to one
 # of them shows up as a deliberate edit to a test. Where today's output looks
 # wrong, the test says so; fixing it should flip the expectation.
 
@@ -27,7 +27,7 @@ test_that("the ligature fl and e-diaeresis are accepted in names", {
 # Field cleaning in the matcher ------------------------------------------------
 
 test_that("an author written 'NULL' or '\\N' is kept", {
-  # The original blanked these strings (SQL-dump nulls); that erased a real
+  # These strings (SQL-dump nulls) used to be blanked, which erased a real
   # author "NULL" (#173), so they are now ordinary values.
   f <- .ts_clean_fields(rec("1||Foo||bar|||NULL"))
   expect_identical(f$author, "NULL")
@@ -87,7 +87,7 @@ test_that("names that differ only in accents match as punctuation (#171)", {
 })
 
 test_that("stray spaces in a user-supplied parsed data frame are cleaned", {
-  # Without .ts_cleanspaces() this would only be an "punct" match.
+  # Without .ts_clean_spaces() this would only be an "punct" match.
   ref <- "Foo bar (Smith) Lee"
   query <- ts_parse_names(ref)
   query$author <- "(Smith)   Lee "
