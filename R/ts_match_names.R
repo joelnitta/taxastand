@@ -698,9 +698,9 @@ ts_match_names <- function(
     epithet <- p$specific_epithet
     infra <- p$infraspecific_epithet
   } else {
-    genus <- ref_prep$keys$fields$g
-    epithet <- ref_prep$keys$fields$s
-    infra <- ref_prep$keys$fields$ssp
+    genus <- ref_prep$keys$fields$genus
+    epithet <- ref_prep$keys$fields$epithet
+    infra <- ref_prep$keys$fields$infra_epithet
   }
   infra[is.na(infra)] <- ""
   epithet[is.na(epithet)] <- ""

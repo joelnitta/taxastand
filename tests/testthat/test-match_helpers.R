@@ -280,14 +280,14 @@ test_that("the length bound loses no fuzzy hit", {
 
 test_that("a reference key lookup returns all records and handles NA", {
   m <- new.env()
-  m$B <- list(
-    code = c("a", "b", "c", "d"),
+  m$ref <- list(
+    id = c("a", "b", "c", "d"),
     key = function(method) c("x", "y", "x", NA)
   )
   got <- .ts_lookup(m, c("x", "x", "z", NA, "y"), "exact")
   expect_equal(got, list(c("a", "c"), c("a", "c"), character(0), "d", "b"),
                ignore_attr = TRUE)
-  m$B <- list(code = character(), key = function(method) character())
+  m$ref <- list(id = character(), key = function(method) character())
   expect_equal(lengths(.ts_lookup(m, c("x", "y"), "exact")), c(0L, 0L),
                ignore_attr = TRUE)
 })
@@ -371,7 +371,7 @@ test_that("ts_match_names: 'A ex B' matches 'B'", {
   expect_identical(res$match_side, "query")
 })
 
-test_that("basexin drops both the basionym author and the ex/in citation (#174)", {
+test_that("the basionym_in_ex key drops both the basionym author and the ex/in citation (#174)", {
   # Real name from the Catalogue of Life (filmy_taxonomy). The reference has
   # a basionym author and an "ex" citation; sub() removed only the first.
   res <- suppressMessages(ts_match_names(

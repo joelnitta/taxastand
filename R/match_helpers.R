@@ -10,9 +10,7 @@
 # accurate, fast, and flexible, so this code may diverge from the original.
 # The interactive `-f`
 # matching, the `-m` manual-choices file, and stdin prompting are intentionally
-# omitted (out of scope; never invoked by taxastand). Variable names below
-# (A, B, Bmap, etc.) still mirror the gawk source's array names.
-# nolint start: object_name_linter.
+# omitted (out of scope; never invoked by taxastand).
 #
 # Input is a data frame of parsed names, as made by ts_parse_names(): the
 # columns id, genus_hybrid_sign, genus_name, species_hybrid_sign,
@@ -65,11 +63,14 @@
     .ts_cleanspaces(enc2utf8(x))
   }
   list(
-    code = enc2utf8(as.character(parsed$id)),
-    xg = field(parsed$genus_hybrid_sign), g = field(parsed$genus_name),
-    xs = field(parsed$species_hybrid_sign), s = field(parsed$specific_epithet),
-    st = field(parsed$infraspecific_rank),
-    ssp = field(parsed$infraspecific_epithet), a = field(parsed$author)
+    id = enc2utf8(as.character(parsed$id)),
+    genus_sign = field(parsed$genus_hybrid_sign),
+    genus = field(parsed$genus_name),
+    species_sign = field(parsed$species_hybrid_sign),
+    epithet = field(parsed$specific_epithet),
+    rank = field(parsed$infraspecific_rank),
+    infra_epithet = field(parsed$infraspecific_epithet),
+    author = field(parsed$author)
   )
 }
 
@@ -77,20 +78,23 @@
 # group that .ts_orthfold() changes; all other records have the same key as
 # `out`, their punct / canon key
 .ts_orth_key <- function(out, f, method) {
-  i <- grep("ae|oe|y|ph|rh|th|ii", tolower(paste(f$s, f$ssp)), perl = TRUE)
+  i <- grep(
+    "ae|oe|y|ph|rh|th|ii", tolower(paste(f$epithet, f$infra_epithet)),
+    perl = TRUE
+  )
   if (method == "orthvar") {
     out[i] <- paste0(
-      .ts_depunct(paste0(f$xg, f$g, f$xs))[i],  # nolint: object_usage_linter.
-      .ts_orthfold(.ts_depunct(f$s[i])),
-      .ts_depunct(f$st[i]),
-      .ts_orthfold(.ts_depunct(f$ssp[i])),
-      .ts_depunct(f$a[i])
+      .ts_depunct(paste0(f$genus_sign, f$genus, f$species_sign))[i],  # nolint: object_usage_linter.
+      .ts_orthfold(.ts_depunct(f$epithet[i])),
+      .ts_depunct(f$rank[i]),
+      .ts_orthfold(.ts_depunct(f$infra_epithet[i])),
+      .ts_depunct(f$author[i])
     )
   } else {
     out[i] <- paste0(
-      .ts_depunct(f$g[i]),  # nolint: object_usage_linter.
-      .ts_orthfold(.ts_depunct(f$s[i])),
-      .ts_orthfold(.ts_depunct(f$ssp[i]))
+      .ts_depunct(f$genus[i]),  # nolint: object_usage_linter.
+      .ts_orthfold(.ts_depunct(f$epithet[i])),
+      .ts_orthfold(.ts_depunct(f$infra_epithet[i]))
     )
   }
   out
@@ -102,10 +106,16 @@
 # for, so a method no query ever reaches costs nothing.
 .ts_record_keys <- function(parsed) {
   f <- .ts_clean_fields(parsed)
-  a <- f$a
-  namex <- paste0(f$xg, f$g, f$xs, f$s, f$st, f$ssp) # all parts, no author
-  exact <- .ts_cleanspaces(paste(f$xg, f$g, f$xs, f$s, f$st, f$ssp, a))
-  punct_in <- paste0(namex, a)
+  author <- f$author
+  # all parts of the name, with no author
+  name_only <- paste0(
+    f$genus_sign, f$genus, f$species_sign, f$epithet, f$rank, f$infra_epithet
+  )
+  exact <- .ts_cleanspaces(paste(
+    f$genus_sign, f$genus, f$species_sign, f$epithet, f$rank, f$infra_epithet,
+    author
+  ))
+  punct_in <- paste0(name_only, author)
   cache <- new.env(parent = emptyenv())
 
   # .ts_depunct() is a pure function of its input string, so a key that differs
@@ -125,23 +135,26 @@
     val <- switch(method,
       exact = exact,
       punct = .ts_depunct(punct_in),  # nolint: object_usage_linter.
-      canon = .ts_depunct(paste0(f$g, f$s, f$ssp)),
-      irank = derive(paste0(f$xg, f$g, f$xs, f$s, f$ssp, a)),
-      basio = derive(paste0(namex, sub("^\\([^)]+\\)", "", a))),
-      `in` = derive(paste0(namex, sub(" [iI]n .*$", "", a))),
+      canon = .ts_depunct(paste0(f$genus, f$epithet, f$infra_epithet)),
+      rank = derive(paste0(
+        f$genus_sign, f$genus, f$species_sign, f$epithet, f$infra_epithet,
+        author
+      )),
+      basionym = derive(paste0(name_only, sub("^\\([^)]+\\)", "", author))),
+      in_author = derive(paste0(name_only, sub(" [iI]n .*$", "", author))),
       # the author after "ex" (who validly published the name); a basionym
       # author in parentheses is kept
-      exauth = derive(
-        paste0(namex, sub("^(\\([^)]+\\) ?)?(.* )?[eE]x ", "\\1", a))
+      ex_validating = derive(
+        paste0(name_only, sub("^(\\([^)]+\\) ?)?(.* )?[eE]x ", "\\1", author))
       ),
-      exin = derive(paste0(namex, sub(" ([eE]x|[iI]n) .*$", "", a))),
+      ex_first = derive(paste0(name_only, sub(" ([eE]x|[iI]n) .*$", "", author))),
       # gsub(), not sub(): a name can have both a basionym author and an
       # "ex"/"in" citation, and both must go
-      basexin = derive(
-        paste0(namex, gsub("(^\\([^)]+\\)| ([eE]x|[iI]n) .*$)", "", a))
+      basionym_in_ex = derive(
+        paste0(name_only, gsub("(^\\([^)]+\\)| ([eE]x|[iI]n) .*$)", "", author))
       ),
       orthvar = .ts_orth_key(key("punct"), f, method),
-      canonorth = .ts_orth_key(key("canon"), f, method),
+      canon_orthvar = .ts_orth_key(key("canon"), f, method),
       stop("unknown key method: ", method)
     )
     assign(method, val, envir = cache)
@@ -149,9 +162,12 @@
   }
 
   list(
-    code = f$code, genus = f$g,
-    fields = f[c("xg", "g", "xs", "s", "st", "ssp", "a")],
-    no_auth = (a == ""), auct = grepl("^auct\\.?$", a),
+    id = f$id, genus = f$genus,
+    fields = f[c(
+      "genus_sign", "genus", "species_sign", "epithet", "rank", "infra_epithet",
+      "author"
+    )],
+    no_auth = (author == ""), auct = grepl("^auct\\.?$", author),
     key = key
   )
 }
@@ -230,23 +246,23 @@
                           max_dist_genus = 0,
                           transpositions = FALSE, ref_keys = NULL) {
   m <- .ts_new_match(
-    A = .ts_record_keys(query),
-    B = if (is.null(ref_keys)) .ts_record_keys(ref) else ref_keys,
+    query = .ts_record_keys(query),
+    ref = if (is.null(ref_keys)) .ts_record_keys(ref) else ref_keys,
     max_dist = as.numeric(max_dist),
     max_dist_genus = as.numeric(max_dist_genus),
     transpositions = transpositions
   )
   # Exact and rule-based stages, most certain first
-  .ts_stage_eq(m, "exact", "exact")
-  .ts_stage_eq(m, "punct", "punct")
-  .ts_stage_pm(m, "basio", "basionym")
-  .ts_stage_pm(m, "in", "in_author")
-  .ts_stage_pm(m, "exauth", "ex_validating")
-  .ts_stage_eq(m, "exauth", "ex_validating", "both")
-  .ts_stage_pm(m, "exin", "ex_first")
-  .ts_stage_eq(m, "basexin", "basionym_in_ex", "both")
-  .ts_stage_eq(m, "irank", "rank")
-  .ts_stage_eq(m, "orthvar", "orthvar")
+  .ts_stage_same_key(m, "exact", "exact")
+  .ts_stage_same_key(m, "punct", "punct")
+  .ts_stage_vs_punct(m, "basionym", "basionym")
+  .ts_stage_vs_punct(m, "in_author", "in_author")
+  .ts_stage_vs_punct(m, "ex_validating", "ex_validating")
+  .ts_stage_same_key(m, "ex_validating", "ex_validating", "both")
+  .ts_stage_vs_punct(m, "ex_first", "ex_first")
+  .ts_stage_same_key(m, "basionym_in_ex", "basionym_in_ex", "both")
+  .ts_stage_same_key(m, "rank", "rank")
+  .ts_stage_same_key(m, "orthvar", "orthvar")
 
   .ts_stages_canon_fuzzy(m, match_canon)
 
@@ -256,57 +272,57 @@
 # The stages after the rule-based ones: canonical-name matches (if allowed) and
 # fuzzy matches, for what is still unmatched
 .ts_stages_canon_fuzzy <- function(m, match_canon) {
-  A <- m$A
-  B <- m$B
+  qrec <- m$query
+  rrec <- m$ref
   # auct.: only a canonical-form match is allowed, else no_match
-  cfo <- isTRUE(match_canon)
-  auct <- m$pending[A$auct[m$pending]]
-  if (cfo && length(auct)) {
+  allow_canon <- isTRUE(match_canon)
+  auct <- m$pending[qrec$auct[m$pending]]
+  if (allow_canon && length(auct)) {
     .ts_accept(
-      m, auct, .ts_lookup(m, A$key("canon")[auct], "canon"),
+      m, auct, .ts_lookup(m, qrec$key("canon")[auct], "canon"),
       "canonical"
     )
   }
 
   # Fuzzy matching (only if the genus is present in the reference): queries
   # without an author on canonical name, others on the whole name
-  others <- m$pending[!A$auct[m$pending]]
-  others <- others[A$genus[others] %in% B$genus]
-  canon <- others[A$no_auth[others]]
+  others <- m$pending[!qrec$auct[m$pending]]
+  others <- others[qrec$genus[others] %in% rrec$genus]
+  canon <- others[qrec$no_auth[others]]
   if (length(canon)) .ts_stage_canonfuzzy(m, canon)
-  whole <- others[!A$no_auth[others]]
+  whole <- others[!qrec$no_auth[others]]
   if (length(whole)) .ts_stage_allfuzzy(m, whole)
 
   # Optional canonical-form match for anything still unmatched
-  others <- m$pending[!A$auct[m$pending]]
-  if (cfo && length(others)) {
+  others <- m$pending[!qrec$auct[m$pending]]
+  if (allow_canon && length(others)) {
     .ts_accept(
-      m, others, .ts_lookup(m, A$key("canon")[others], "canon"),
+      m, others, .ts_lookup(m, qrec$key("canon")[others], "canon"),
       "canonical"
     )
   }
 
   # Genus-level fuzzy matching for queries whose genus is not in the reference
-  others <- m$pending[!A$auct[m$pending]]
-  others <- others[!A$genus[others] %in% B$genus]
+  others <- m$pending[!qrec$auct[m$pending]]
+  others <- others[!qrec$genus[others] %in% rrec$genus]
   if (m$max_dist_genus > 0 && length(others)) .ts_stage_genusfuzzy(m, others)
 }
 
 # ---- Matching state and stages -----------------------------------------------
 # The state lives in an environment `m` so the stage functions can update the
-# per-query results without `<<-`: `res_code` (list of matched ref codes),
+# per-query results without `<<-`: `res_ids` (list of matched ref IDs),
 # `res_type`, `res_side` (which name had the element the rule ignored: "query",
 # "reference", "both", or NA), `res_dist` (list of fuzzy distances) and
 # `pending` (queries not yet matched).
-.ts_new_match <- function(A, B, max_dist, max_dist_genus, transpositions) {
+.ts_new_match <- function(query, ref, max_dist, max_dist_genus, transpositions) {
   m <- new.env(parent = emptyenv())
-  m$A <- A
-  m$B <- B
+  m$query <- query
+  m$ref <- ref
   m$max_dist <- max_dist
   m$max_dist_genus <- max_dist_genus
   m$transpositions <- transpositions
-  n_q <- length(A$code)
-  m$res_code <- vector("list", n_q)
+  n_q <- length(query$id)
+  m$res_ids <- vector("list", n_q)
   m$res_type <- rep(NA_character_, n_q)
   m$res_side <- rep(NA_character_, n_q)
   m$res_dist <- vector("list", n_q)
@@ -315,43 +331,43 @@
   m
 }
 
-# Ref codes whose `method` key equals each of `qkeys`: a list with one
+# Ref ids whose `method` key equals each of `qkeys`: a list with one
 # character vector per query key (empty if none). Every reference record that
 # shares the key is returned, in reference order, so ties are reported rather
 # than resolved by an arbitrary choice.
 .ts_lookup <- function(m, qkeys, method) {
   # Hash the (few) distinct query keys and probe them with the reference keys,
   # rather than hashing the whole reference
-  bk <- m$B$key(method)
+  bk <- m$ref$key(method)
   u <- unique(qkeys)
   i <- match(bk, u)
   hit <- which(!is.na(i))
-  groups <- split(m$B$code[hit], factor(i[hit], levels = seq_along(u)))
+  groups <- split(m$ref$id[hit], factor(i[hit], levels = seq_along(u)))
   groups[match(qkeys, u)]
 }
 
-# Accept matches (not to the query itself) for queries `idx`; `rc` is a list of
-# candidate ref codes per query (see .ts_lookup())
-.ts_accept <- function(m, idx, rc, type, side = NA_character_) {
-  rc <- Map(
-    function(codes, self) unique(codes[codes != self]), rc,
-    m$A$code[idx]
+# Accept matches (not to the query itself) for queries `idx`; `ref_ids` is a list of
+# candidate ref IDs per query (see .ts_lookup())
+.ts_accept <- function(m, idx, ref_ids, type, side = NA_character_) {
+  ref_ids <- Map(
+    function(ids, self) unique(ids[ids != self]), ref_ids,
+    m$query$id[idx]
   )
-  ok <- lengths(rc) > 0L
+  ok <- lengths(ref_ids) > 0L
   if (any(ok)) {
-    m$res_code[idx[ok]] <- rc[ok]
+    m$res_ids[idx[ok]] <- ref_ids[ok]
     m$res_type[idx[ok]] <- type
     m$res_side[idx[ok]] <- side
     m$pending <- setdiff(m$pending, idx[ok])
   }
 }
 
-# Record several (fuzzy) hits `codes` for query `qi`, with distances `dist`.
+# Record several (fuzzy) hits `ids` for query `qi`, with distances `dist`.
 # The caller drops the matched queries from `pending` once it has gone through
 # all its queries (.ts_sync_pending()), which is much cheaper than doing it for
 # every query.
-.ts_record_hits <- function(m, qi, codes, type, dist = NULL) {
-  m$res_code[[qi]] <- codes
+.ts_record_hits <- function(m, qi, ids, type, dist = NULL) {
+  m$res_ids[[qi]] <- ids
   m$res_type[qi] <- type
   if (!is.null(dist)) m$res_dist[[qi]] <- dist
 }
@@ -362,11 +378,11 @@
 }
 
 # Stage: query[method] key present in the reference
-.ts_stage_eq <- function(m, method, outtype, side = NA_character_) {
+.ts_stage_same_key <- function(m, method, outtype, side = NA_character_) {
   idx <- m$pending
   if (length(idx)) {
     .ts_accept(
-      m, idx, .ts_lookup(m, m$A$key(method)[idx], method), outtype, side
+      m, idx, .ts_lookup(m, m$query$key(method)[idx], method), outtype, side
     )
   }
 }
@@ -375,31 +391,31 @@
 # one name has an element that the rule ignores. The side says which: the
 # reference (the `method` key of the reference is compared with the punct key
 # of the query) or the query.
-.ts_stage_pm <- function(m, method, outtype) {
+.ts_stage_vs_punct <- function(m, method, outtype) {
   idx <- m$pending
   if (!length(idx)) {
     return(invisible())
   }
   .ts_accept(
-    m, idx, .ts_lookup(m, m$A$key("punct")[idx], method),
+    m, idx, .ts_lookup(m, m$query$key("punct")[idx], method),
     outtype, "reference"
   )
   idx <- m$pending
   if (length(idx)) {
     .ts_accept(
-      m, idx, .ts_lookup(m, m$A$key(method)[idx], "punct"),
+      m, idx, .ts_lookup(m, m$query$key(method)[idx], "punct"),
       outtype, "query"
     )
   }
 }
 
-# genus -> reference rows (one per distinct code), in reference order (so hit
+# genus -> reference rows (one per distinct ID), in reference order (so hit
 # order does not depend on the arbitrary id strings or on which reference names
 # were filtered out); built on first use
 .ts_genus_rows <- function(m) {
   if (is.null(m$genus_rows)) {
-    first <- !duplicated(m$B$code)
-    m$genus_rows <- split(which(first), m$B$genus[first])
+    first <- !duplicated(m$ref$id)
+    m$genus_rows <- split(which(first), m$ref$genus[first])
   }
   m$genus_rows
 }
@@ -438,7 +454,7 @@
 
 # Reference rows (not the query itself) among `rows`
 .ts_not_self <- function(m, rows, qi) {
-  rows[m$B$code[rows] != m$A$code[qi]]
+  rows[m$ref$id[rows] != m$query$id[qi]]
 }
 
 # Stage: a query without an author is compared with the reference on canonical
@@ -448,11 +464,11 @@
 # canonical name differs only by Latin spelling variants ("orthvar");
 # failing that, all within max_dist ("fuzzy_canonical").
 .ts_stage_canonfuzzy <- function(m, idx) {
-  rcf <- m$B$key("canon")
-  qcf <- m$A$key("canon")
+  rcf <- m$ref$key("canon")
+  qcf <- m$query$key("canon")
   orth <- NULL # canonical orthvar keys, built when first needed
   for (qi in idx) {
-    rows <- .ts_not_self(m, .ts_genus_rows(m)[[m$A$genus[qi]]], qi)
+    rows <- .ts_not_self(m, .ts_genus_rows(m)[[m$query$genus[qi]]], qi)
     if (!length(rows)) next
     d <- .ts_fuzzy_dist(m, qcf[qi], rcf[rows])
     if (any(d == 0L, na.rm = TRUE)) {
@@ -460,7 +476,7 @@
       type <- "canonical"
     } else {
       if (is.null(orth)) {
-        orth <- list(q = m$A$key("canonorth"), r = m$B$key("canonorth"))
+        orth <- list(q = m$query$key("canon_orthvar"), r = m$ref$key("canon_orthvar"))
       }
       same <- !is.na(orth$r[rows]) & orth$r[rows] == orth$q[qi]
       if (any(same)) {
@@ -473,7 +489,7 @@
     }
     if (any(keep)) {
       .ts_record_hits(
-        m, qi, m$B$code[rows][keep], type,
+        m, qi, m$ref$id[rows][keep], type,
         if (type == "fuzzy_canonical") d[keep]
       )
     }
@@ -483,15 +499,15 @@
 
 # Stage: every same-genus ref within max_dist of the whole (depunctuated) name
 .ts_stage_allfuzzy <- function(m, idx) {
-  rpunct <- m$B$key("punct")
-  qpunct <- m$A$key("punct")
+  rpunct <- m$ref$key("punct")
+  qpunct <- m$query$key("punct")
   for (qi in idx) {
-    rows <- .ts_not_self(m, .ts_genus_rows(m)[[m$A$genus[qi]]], qi)
+    rows <- .ts_not_self(m, .ts_genus_rows(m)[[m$query$genus[qi]]], qi)
     if (!length(rows)) next
     d <- .ts_fuzzy_dist(m, qpunct[qi], rpunct[rows])
     keep <- !is.na(d) & d <= m$max_dist
     if (any(keep)) {
-      .ts_record_hits(m, qi, m$B$code[rows][keep], "fuzzy", d[keep])
+      .ts_record_hits(m, qi, m$ref$id[rows][keep], "fuzzy", d[keep])
     }
   }
   .ts_sync_pending(m)
@@ -504,15 +520,15 @@
 # with the total distance, genus edits included, limited by `max_dist`. Match
 # type "fuzzy_genus".
 .ts_stage_genusfuzzy <- function(m, idx) {
-  ref_genera <- unique(m$B$genus)
+  ref_genera <- unique(m$ref$genus)
   ref_genera_key <- .ts_depunct(ref_genera)  # nolint: object_usage_linter.
   keys <- list(
-    canon = list(q = m$A$key("canon"), r = m$B$key("canon")),
-    whole = list(q = m$A$key("punct"), r = m$B$key("punct"))
+    canon = list(q = m$query$key("canon"), r = m$ref$key("canon")),
+    whole = list(q = m$query$key("punct"), r = m$ref$key("punct"))
   )
   near <- list()
   for (qi in idx) {
-    qg <- m$A$genus[qi]
+    qg <- m$query$genus[qi]
     if (is.null(near[[qg]])) {
       d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))  # nolint: object_usage_linter.
       near[[qg]] <- ref_genera[!is.na(d) & d <= m$max_dist_genus]
@@ -520,11 +536,11 @@
     rows <- unique(unlist(.ts_genus_rows(m)[near[[qg]]], use.names = FALSE))
     rows <- .ts_not_self(m, rows, qi)
     if (!length(rows)) next
-    k <- keys[[if (m$A$no_auth[qi]) "canon" else "whole"]]
+    k <- keys[[if (m$query$no_auth[qi]) "canon" else "whole"]]
     d <- .ts_fuzzy_dist(m, k$q[qi], k$r[rows])
     keep <- !is.na(d) & d <= m$max_dist
     if (any(keep)) {
-      .ts_record_hits(m, qi, m$B$code[rows][keep], "fuzzy_genus", d[keep])
+      .ts_record_hits(m, qi, m$ref$id[rows][keep], "fuzzy_genus", d[keep])
     }
   }
   .ts_sync_pending(m)
@@ -533,15 +549,15 @@
 # Combine the per-query results into the output data frame (one row per match;
 # unmatched queries get one "no_match" row)
 .ts_assemble <- function(m) {
-  A <- m$A
-  B <- m$B
-  n_q <- length(A$code)
-  m$res_code[m$pending] <- list(NA_character_)
+  qrec <- m$query
+  rrec <- m$ref
+  n_q <- length(qrec$id)
+  m$res_ids[m$pending] <- list(NA_character_)
   m$res_type[m$pending] <- "no_match"
 
-  n_hits <- lengths(m$res_code)
+  n_hits <- lengths(m$res_ids)
   qi <- rep(seq_len(n_q), n_hits)
-  rc <- unlist(m$res_code, use.names = FALSE)
+  ref_ids <- unlist(m$res_ids, use.names = FALSE)
   type <- rep(m$res_type, n_hits)
   side <- rep(m$res_side, n_hits)
   dist <- unlist(
@@ -556,28 +572,27 @@
   )
   if (is.null(dist)) dist <- integer(0)
 
-  # Ref row for each matched code. If a code is duplicated in the reference,
+  # Ref row for each matched ID. If an ID is duplicated in the reference,
   # the last record wins.
-  ri <- length(B$code) + 1L - match(rc, rev(B$code))
+  ri <- length(rrec$id) + 1L - match(ref_ids, rev(rrec$id))
 
   na_empty <- function(x) {
     x[!is.na(x) & x == ""] <- NA_character_
     x
   }
   out <- list(
-    id_query = A$code[qi],
-    id_ref = rc,
+    id_query = qrec$id[qi],
+    id_ref = ref_ids,
     match_type = type,
     dist = dist,
     match_side = side
   )
   for (k in seq_along(.ts_field_suffixes)) {
-    out[[paste0(.ts_field_suffixes[k], "_query")]] <- A$fields[[k]][qi]
+    out[[paste0(.ts_field_suffixes[k], "_query")]] <- qrec$fields[[k]][qi]
   }
   for (k in seq_along(.ts_field_suffixes)) {
-    out[[paste0(.ts_field_suffixes[k], "_ref")]] <- B$fields[[k]][ri]
+    out[[paste0(.ts_field_suffixes[k], "_ref")]] <- rrec$fields[[k]][ri]
   }
   out[-4] <- lapply(out[-4], na_empty)
   as.data.frame(out)
 }
-# nolint end
