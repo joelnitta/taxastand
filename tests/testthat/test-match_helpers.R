@@ -1,14 +1,14 @@
-test_that("tt_depunct handles mixed ASCII and non-ASCII input", {
+test_that(".ts_depunct handles mixed ASCII and non-ASCII input", {
   x <- c("Plain (L.) Name", "Café Müll.", "A×b", "", "plain")
   expect_identical(
-    tt_depunct(x),
+    .ts_depunct(x),
     c("plainlname", "cafemull", "a×b", "", "plain")
   )
   # Result must not depend on what else is in the vector
-  expect_identical(tt_depunct(x[2]), tt_depunct(x)[2])
+  expect_identical(.ts_depunct(x[2]), .ts_depunct(x)[2])
 })
 
-test_that("tt_matchnames returns the documented columns", {
+test_that(".ts_matchnames returns the documented columns", {
   ref <- c("r1||Foo||bar|||L.", "r2||Foo||baz|||Sm.")
   res <- match_rec("q1||Foo||bar|||L.", ref)
   expect_s3_class(res, "data.frame")
@@ -21,7 +21,7 @@ test_that("tt_matchnames returns the documented columns", {
   expect_true(is.na(res$dist))
 })
 
-test_that("tt_matchnames: every reference record sharing a key is returned", {
+test_that(".ts_matchnames: every reference record sharing a key is returned", {
   ref <- c("r1||Foo||bar|||L.", "r2||Foo||bar|||L.")
   res <- match_rec("q1||Foo||bar|||L.", ref)
   expect_identical(res$id_ref, c("r1", "r2"))
@@ -30,7 +30,7 @@ test_that("tt_matchnames: every reference record sharing a key is returned", {
   expect_setequal(res2$id_ref, c("r1", "r2"))
 })
 
-test_that("tt_matchnames: ties at the author/form stages return all records", {
+test_that(".ts_matchnames: ties at the author/form stages return all records", {
   # Each case: type, side, query, reference
   cases <- list(
     list("punct", NA, "q1||Foo||bar|||Willd,",
@@ -56,7 +56,7 @@ test_that("tt_matchnames: ties at the author/form stages return all records", {
   }
 })
 
-test_that("tt_matchnames: unmatched query gives one no_match row", {
+test_that(".ts_matchnames: unmatched query gives one no_match row", {
   res <- match_rec(
     c("q1||Zzz||yyy|||X.", "q2||Foo||bar|||L."),
     "r1||Foo||bar|||L."
@@ -66,20 +66,20 @@ test_that("tt_matchnames: unmatched query gives one no_match row", {
   expect_true(is.na(res$genus_name_ref[1]))
 })
 
-test_that("tt_matchnames: fuzzy matches can return several rows per query", {
+test_that(".ts_matchnames: fuzzy matches can return several rows per query", {
   ref <- c("r1||Foo||bart|||L.", "r2||Foo||barn|||L.", "r3||Foo||zzzzzz|||L.")
   res <- match_rec("q1||Foo||bar|||L.", ref, max_dist = 3)
   expect_identical(res$match_type, c("fuzzy", "fuzzy"))
   expect_setequal(res$id_ref, c("r1", "r2"))
 })
 
-test_that("tt_matchnames: fuzzy hits are returned in reference order", {
+test_that(".ts_matchnames: fuzzy hits are returned in reference order", {
   ref <- c("r9||Foo||barn|||L.", "r10||Foo||bart|||L.", "r2||Foo||barx|||L.")
   res <- match_rec("q1||Foo||bar|||L.", ref, max_dist = 3)
   expect_identical(res$id_ref, c("r9", "r10", "r2"))
 })
 
-test_that("tt_matchnames: author-less queries match on canonical name", {
+test_that(".ts_matchnames: author-less queries match on canonical name", {
   ref <- c(
     "r1||Foo||bart|||Smith",
     "r2||Foo||barn|||Jones",
@@ -99,7 +99,7 @@ test_that("tt_matchnames: author-less queries match on canonical name", {
   expect_identical(res3$match_type, "no_match")
 })
 
-test_that("tt_matchnames: plain Levenshtein distance, no trailing penalty", {
+test_that(".ts_matchnames: plain Levenshtein distance, no trailing penalty", {
   # The reference is the query plus extra trailing text, so the distance is
   # exactly max_dist. taxon-tools' gawk amatch() added +1 here and rejected it.
   res <- match_rec("q1||Foo||bar|||Sm", "r1||Foo||bar|||Smit", max_dist = 2)
@@ -113,8 +113,8 @@ test_that("tt_matchnames: plain Levenshtein distance, no trailing penalty", {
   expect_identical(res3$match_type, "no_match")
 })
 
-test_that(".tt_osa counts an adjacent swap as one edit", {
-  osa <- function(a, b) .tt_osa(strsplit(a, "", fixed = TRUE)[[1]], b)
+test_that(".ts_osa counts an adjacent swap as one edit", {
+  osa <- function(a, b) .ts_osa(strsplit(a, "", fixed = TRUE)[[1]], b)
   expect_identical(osa("qurecus", "quercus"), 1L)
   expect_identical(osa("abc", "axc"), 1L)
   expect_identical(osa("abcd", "badc"), 2L)
@@ -122,7 +122,7 @@ test_that(".tt_osa counts an adjacent swap as one edit", {
   expect_identical(osa("ab", "xyz"), 3L)
 })
 
-test_that("tt_matchnames: dist column and swap-aware distance", {
+test_that(".ts_matchnames: dist column and swap-aware distance", {
   ref <- c("r1||Foo||quercus|||L.", "r2||Foo||quercxx|||L.")
   q <- "q1||Foo||qurecus|||L."
   swap <- match_rec(q, ref, max_dist = 1, transpositions = TRUE)
@@ -138,7 +138,7 @@ test_that("tt_matchnames: dist column and swap-aware distance", {
   expect_true(is.na(match_rec("q||Foo||quercus|||L.", ref)$dist))
 })
 
-test_that("tt_matchnames: dist is set for author-less and genus fuzzy hits", {
+test_that(".ts_matchnames: dist is set for author-less and genus fuzzy hits", {
   ref <- c("r1||Foo||quercus|||L.", "r2||Barus||zzz|||L.")
   canon <- match_rec(
     "q1||Foo||qurecus|||", ref, max_dist = 2, transpositions = TRUE
@@ -152,19 +152,19 @@ test_that("tt_matchnames: dist is set for author-less and genus fuzzy hits", {
   expect_identical(genus$dist, 1L)
 })
 
-test_that(".tt_orthfold folds Latin spelling variants", {
+test_that(".ts_orthfold folds Latin spelling variants", {
   expect_identical(
-    .tt_orthfold(c("sylvestris", "silvestris", "caeruleus", "coeruleus",
+    .ts_orthfold(c("sylvestris", "silvestris", "caeruleus", "coeruleus",
       "ceruleus")),
     c("silvestris", "silvestris", "ceruleus", "ceruleus", "ceruleus")
   )
-  expect_identical(.tt_orthfold(c("thalii", "rhodo", "phyllum")), c("tali",
+  expect_identical(.ts_orthfold(c("thalii", "rhodo", "phyllum")), c("tali",
     "rodo", "fillum"))
   # only a final ii is folded
-  expect_identical(.tt_orthfold("iinus"), "iinus")
+  expect_identical(.ts_orthfold("iinus"), "iinus")
 })
 
-test_that("tt_matchnames: orthvar for Latin spelling variants", {
+test_that(".ts_matchnames: orthvar for Latin spelling variants", {
   ref <- c("r1||Foo||sylvestris|||L.", "r2||Foo||caeruleus|||Sm.")
   # with the same author
   res <- match_rec("q1||Foo||silvestris|||L.", ref)
@@ -183,13 +183,13 @@ test_that("tt_matchnames: orthvar for Latin spelling variants", {
   expect_identical(res$id_ref, c("r1", "r3"))
 })
 
-test_that("tt_matchnames: orthvar also applies to infraspecific epithets", {
+test_that(".ts_matchnames: orthvar also applies to infraspecific epithets", {
   ref <- "r1||Foo||bar|var.|sylvestris|L."
   res <- match_rec("q1||Foo||bar|var.|silvestris|L.", ref)
   expect_identical(res$match_type, "orthvar")
 })
 
-test_that("tt_matchnames: match_canon matches on canonical name only", {
+test_that(".ts_matchnames: match_canon matches on canonical name only", {
   ref <- "r1||Foo||bar|||L."
   far <- "q1||Foo||bar|||Zzzzzzzzzzz."
   expect_identical(match_rec(far, ref)$match_type, "no_match")
@@ -203,22 +203,22 @@ test_that("tt_matchnames: match_canon matches on canonical name only", {
     "canonical")
 })
 
-test_that("tt_matchnames: a name never matches itself", {
+test_that(".ts_matchnames: a name never matches itself", {
   rec <- "a||Foo||bar|||L."
   expect_identical(match_rec(rec, rec)$match_type, "no_match")
   expect_identical(match_rec("a||Foo||bar|||", rec)$match_type, "no_match")
 })
 
-test_that("tt_matchnames handles no queries; .tt_osa handles empty strings", {
+test_that(".ts_matchnames handles no queries; .ts_osa handles empty strings", {
   res <- match_rec(character(0), "r1||Foo||bar|||L.")
   expect_identical(nrow(res), 0L)
   expect_identical(ncol(res), 19L)
-  expect_identical(.tt_osa(character(0), "ab"), 2L)
-  expect_identical(.tt_osa(c("a", "b"), ""), 2L)
+  expect_identical(.ts_osa(character(0), "ab"), 2L)
+  expect_identical(.ts_osa(c("a", "b"), ""), 2L)
 })
 
-test_that("tt_parsenames returns the seven parts, NA where absent or failed", {
-  res <- tt_parsenames(c(
+test_that(".ts_parsenames returns the seven parts, NA where absent or failed", {
+  res <- .ts_parsenames(c(
     "Foo x bar var. baz (L.) Sm.", "Foo bar", "Foo", "Foo bar|baz L.", "x Foo bar"
   ))
   expect_identical(colnames(res), .ts_name_parts)
@@ -235,8 +235,8 @@ test_that("tt_parsenames returns the seven parts, NA where absent or failed", {
   expect_identical(res$genus_hybrid_sign[5], "\u00d7")
 })
 
-test_that("tt_parsenames returns nothing for no names", {
-  res <- tt_parsenames(character(0))
+test_that(".ts_parsenames returns nothing for no names", {
+  res <- .ts_parsenames(character(0))
   expect_identical(nrow(res), 0L)
   expect_identical(colnames(res), .ts_name_parts)
 })
@@ -262,9 +262,9 @@ test_that("the length bound loses no fuzzy hit", {
     for (transpositions in c(FALSE, TRUE)) {
       m$transpositions <- transpositions
       for (q in rand(15)) {
-        d <- .tt_fuzzy_dist(m, q, r)
+        d <- .ts_fuzzy_dist(m, q, r)
         full <- if (transpositions) {
-          vapply(r, function(x) .tt_osa(strsplit(q, "", fixed = TRUE)[[1]], x),
+          vapply(r, function(x) .ts_osa(strsplit(q, "", fixed = TRUE)[[1]], x),
             0, USE.NAMES = FALSE)
         } else {
           as.integer(adist(q, r))
@@ -284,21 +284,21 @@ test_that("a reference key lookup returns all records and handles NA", {
     code = c("a", "b", "c", "d"),
     key = function(method) c("x", "y", "x", NA)
   )
-  got <- .tt_lookup(m, c("x", "x", "z", NA, "y"), "exact")
+  got <- .ts_lookup(m, c("x", "x", "z", NA, "y"), "exact")
   expect_equal(got, list(c("a", "c"), c("a", "c"), character(0), "d", "b"),
                ignore_attr = TRUE)
   m$B <- list(code = character(), key = function(method) character())
-  expect_equal(lengths(.tt_lookup(m, c("x", "y"), "exact")), c(0L, 0L),
+  expect_equal(lengths(.ts_lookup(m, c("x", "y"), "exact")), c(0L, 0L),
                ignore_attr = TRUE)
 })
 
-test_that("tt_depunct treats 'and' and 'et' between authors as '&'", {
+test_that(".ts_depunct treats 'and' and 'et' between authors as '&'", {
   expect_identical(
-    tt_depunct(c("Smith and Jones", "Smith et Jones", "Smith et. Jones")),
+    .ts_depunct(c("Smith and Jones", "Smith et Jones", "Smith et. Jones")),
     rep("smith&jones", 3)
   )
   # Only whole words: names containing 'and' or 'et' are unchanged
-  expect_identical(tt_depunct("Anderson Fetid"), "andersonfetid")
+  expect_identical(.ts_depunct("Anderson Fetid"), "andersonfetid")
 })
 
 test_that("authors written with 'and' match authors written with '&'", {
@@ -308,7 +308,7 @@ test_that("authors written with 'and' match authors written with '&'", {
   expect_identical(res$match_type, "punct")
 })
 
-test_that("tt_matchnames: 'A ex B' matches 'B', the author who published it", {
+test_that(".ts_matchnames: 'A ex B' matches 'B', the author who published it", {
   res <- match_rec("q1||Foo||bar|||Hook. ex Smith", "r1||Foo||bar|||Smith")
   expect_identical(res$match_type, "ex_validating")
   expect_identical(res$match_side, "query")
@@ -329,7 +329,7 @@ test_that("tt_matchnames: 'A ex B' matches 'B', the author who published it", {
   expect_false(any(grepl("ex_validating", res$match_type)))
 })
 
-test_that("tt_matchnames: both names with an ex author and the same published author", {
+test_that(".ts_matchnames: both names with an ex author and the same published author", {
   # The sources disagree about the first author: a separate, lower-ranked type
   res <- match_rec(
     "q1||Foo||bar|||Hook. ex Smith", "r1||Foo||bar|||DC. ex Smith"
@@ -349,7 +349,7 @@ test_that("tt_matchnames: both names with an ex author and the same published au
   expect_false(any(grepl("ex_validating", res$match_type)))
 })
 
-test_that("tt_matchnames: 'A ex B' prefers 'B' to 'A' when both are in the reference", {
+test_that(".ts_matchnames: 'A ex B' prefers 'B' to 'A' when both are in the reference", {
   res <- match_rec(
     "q1||Foo||bar|||Hook. ex Smith",
     c("r1||Foo||bar|||Hook.", "r2||Foo||bar|||Smith")
@@ -386,12 +386,12 @@ test_that("basexin drops both the basionym author and the ex/in citation (#174)"
 
 test_that("the matcher requires a data frame with the parsed-name columns", {
   expect_error(
-    tt_matchnames("Foogenus", rec("r1||Foo||bar|||L.")),
+    .ts_matchnames("Foogenus", rec("r1||Foo||bar|||L.")),
     "df must be of class 'data\\.frame'"
   )
   partial <- data.frame(id = "1", genus_hybrid_sign = "x")
   expect_error(
-    tt_matchnames(partial, rec("r1||Foo||bar|||L.")),
+    .ts_matchnames(partial, rec("r1||Foo||bar|||L.")),
     "df must include the following columns"
   )
 })

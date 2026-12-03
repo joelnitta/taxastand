@@ -29,9 +29,9 @@ test_that("the ligature fl and e-diaeresis are accepted in names", {
 test_that("an author written 'NULL' or '\\N' is kept", {
   # The original blanked these strings (SQL-dump nulls); that erased a real
   # author "NULL" (#173), so they are now ordinary values.
-  f <- .tt_clean_fields(rec("1||Foo||bar|||NULL"))
+  f <- .ts_clean_fields(rec("1||Foo||bar|||NULL"))
   expect_identical(f$a, "NULL")
-  f <- .tt_clean_fields(rec("1||Foo||bar|||\\N"))
+  f <- .ts_clean_fields(rec("1||Foo||bar|||\\N"))
   expect_identical(f$a, "\\N")
   # An author "NULL" is not the same as no author
   res <- suppressMessages(ts_match_names("Foo bar NULL", "Foo bar"))
@@ -40,26 +40,26 @@ test_that("an author written 'NULL' or '\\N' is kept", {
 
 # Diacritics --------------------------------------------------------------------
 
-test_that("tt_depunct flattens the listed Latin-1 letters", {
+test_that(".ts_depunct flattens the listed Latin-1 letters", {
   expect_identical(
-    tt_depunct(c("Müller", "Gómez", "Ångström", "Ørsted")),
+    .ts_depunct(c("Müller", "Gómez", "Ångström", "Ørsted")),
     c("muller", "gomez", "angstrom", "orsted")
   )
 })
 
-test_that("tt_depunct flattens Latin Extended-A letters (#171)", {
+test_that(".ts_depunct flattens Latin Extended-A letters (#171)", {
   expect_identical(
-    tt_depunct(c("\u0160marda", "Dvo\u0159\u00e1k", "\u0141ukasz", "\u0131nce")),
+    .ts_depunct(c("\u0160marda", "Dvo\u0159\u00e1k", "\u0141ukasz", "\u0131nce")),
     c("smarda", "dvorak", "lukasz", "ince")
   )
   # Letters that become two letters
   expect_identical(
-    tt_depunct(c("Stra\u00dfe", "\u00c6gir", "\u0152uvre")),
+    .ts_depunct(c("Stra\u00dfe", "\u00c6gir", "\u0152uvre")),
     c("strasse", "aegir", "oeuvre")
   )
 })
 
-test_that("tt_depunct keeps every letter found in IPNI author names (#171)", {
+test_that(".ts_depunct keeps every letter found in IPNI author names (#171)", {
   # The non-ASCII letters in the standard forms of all 65,409 IPNI author names
   # (kewr::search_ipni(), 2026-11): none may be deleted. Combining marks, the
   # non-breaking space and typographic hyphens/apostrophes are not letters.
@@ -75,7 +75,7 @@ test_that("tt_depunct keeps every letter found in IPNI author names (#171)", {
     0x165, 0x162, 0xFB, 0x16B, 0xFF, 0x17A, 0x179, 0x43E, 0x421, 0xF0
   )
   letters <- intToUtf8(codes, multiple = TRUE)
-  expect_true(all(grepl("^[a-z]+$", tt_depunct(letters))))
+  expect_true(all(grepl("^[a-z]+$", .ts_depunct(letters))))
 })
 
 test_that("names that differ only in accents match as punctuation (#171)", {
@@ -87,7 +87,7 @@ test_that("names that differ only in accents match as punctuation (#171)", {
 })
 
 test_that("stray spaces in a user-supplied parsed data frame are cleaned", {
-  # Without .tt_cleanspaces() this would only be an "punct" match.
+  # Without .ts_cleanspaces() this would only be an "punct" match.
   ref <- "Foo bar (Smith) Lee"
   query <- ts_parse_names(ref)
   query$author <- "(Smith)   Lee "

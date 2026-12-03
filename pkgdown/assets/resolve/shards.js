@@ -36,7 +36,7 @@ export function genusKey(name) {
   return w.replace(/^[^\p{L}]+|[^\p{L}]+$/gu, "");
 }
 
-// Close to taxastand's tt_depunct() for a single word: drop diacritics, keep
+// Close to taxastand's .ts_depunct() for a single word: drop diacritics, keep
 // only letters, digits, & and ×, lower-case. taxastand compares genera this way.
 export function normGenus(g) {
   return g

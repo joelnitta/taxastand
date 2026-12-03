@@ -39,8 +39,8 @@
 # epithet group below would take the word as an epithet, so it is limited to a
 # closed list: a lowercase word counts as a particle only when a capital letter
 # or "(" follows it, with or without a space ("duQuesnay"), or when nothing
-# follows it (such a name is then rejected: see .tt_parse_failed()).
-.tt_particles <- paste(
+# follows it (such a name is then rejected: see .ts_parse_failed()).
+.ts_particles <- paste(
   c(
     "de", "del", "della", "dell", "dei", "degli", "di", "da", "das", "dos",
     "do", "du", "des", "van", "von", "vom", "der", "den", "ter", "ten", "te",
@@ -51,16 +51,16 @@
   ),
   collapse = "|"
 )
-.tt_particle_chain <- paste0("(?:", .tt_particles, ")(?: (?:", .tt_particles, "))*")
-.tt_author_particles <- paste0(
-  "(?:", .tt_particle_chain, "(?: (?:[[:upper:]]|\\()|(?=[[:upper:]])|$)",
+.ts_particle_chain <- paste0("(?:", .ts_particles, ")(?: (?:", .ts_particles, "))*")
+.ts_author_particles <- paste0(
+  "(?:", .ts_particle_chain, "(?: (?:[[:upper:]]|\\()|(?=[[:upper:]])|$)",
   "|d['\u2019]|d (?=[[:upper:]])|(?:auctt?|hort)\\.)"
 )
 
 # The single large parsing regex (parsenames line 61). Groups:
 #   1 genus hybrid | 2 genus | 3 species hybrid | 4 species |
 #   5 infraspecific rank | 6 infraspecific epithet | 7 author string
-.tt_parse_re <- paste0(
+.ts_parse_re <- paste0(
   "(*UCP)", # Unicode-aware POSIX classes
   "^([\u00d7xX]?) ?", # 1 genus hybrid sign
   "([A-Z][a-z\u00eb-]+) ?", # 2 genus name
@@ -69,7 +69,7 @@
   # 5 rank
   "(var\\.|f\\.|forma|subf\\.|taxon|fo\\.|subsp\\.|prol\\.|nothovar\\.|",
   "lus\\.|\\[infrasp\\.unranked\\])? ?",
-  "(?!", .tt_author_particles, ")([a-z\ufb02_-]+)? ?", # 6 infraspecific epithet
+  "(?!", .ts_author_particles, ")([a-z\ufb02_-]+)? ?", # 6 infraspecific epithet
   # 7 author: ']' placed first (literal), '-' last (literal); includes
   # [:alnum:] plus the combining diacritics used in author names
   "([] [().&;,\u2019'[:alnum:]\u0301 \u0300 \u0308 \u0306 \u030c ",
@@ -77,12 +77,12 @@
 )
 
 # Per-field validation regexes (parsenames lines 94-99)
-.tt_v1 <- "^[\u00d7xX]?$"
-.tt_v2 <- "^[A-Z][a-z\u00eb-]+$"
-.tt_v3 <- "^[\u00d7xX]?$"
-.tt_v4 <- "^[a-z\ufb02-][a-z\ufb02-]+$"
-.tt_v5 <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
-.tt_v6 <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
+.ts_v1 <- "^[\u00d7xX]?$"
+.ts_v2 <- "^[A-Z][a-z\u00eb-]+$"
+.ts_v3 <- "^[\u00d7xX]?$"
+.ts_v4 <- "^[a-z\ufb02-][a-z\ufb02-]+$"
+.ts_v5 <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
+.ts_v6 <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
 
 # Open-nomenclature qualifier tokens (not part of taxon-tools; taxastand
 # extension, opt-in via `strip_qualifiers`). Matches whole tokens only, via
@@ -92,7 +92,7 @@
 # Keppel & Tagliapietra (2016) <doi:10.1111/2041-210X.12594>; `s.l.`/`s.str.`
 # (sensu lato/stricto) are a separate, older circumscription convention (not
 # part of that ON review) included here as a taxastand extension.
-.tt_qualifier_re <- paste0(
+.ts_qualifier_re <- paste0(
   "(?<=\\s|^)(",
   "cf\\.?|",
   "aff\\.?|",
@@ -103,12 +103,12 @@
   ")(?=\\s|$)"
 )
 
-# The letters with diacritics that tt_depunct() flattens: for each plain
+# The letters with diacritics that .ts_depunct() flattens: for each plain
 # letter, the accented letters that become it. Covers Latin-1, Latin
 # Extended-A and every other letter found in the standard forms of the 65,409
 # IPNI author names (2026-11), so author names compare without their accents.
-# A letter that is not here is deleted by tt_depunct(), not flattened.
-.tt_diacritic_letters <- c(
+# A letter that is not here is deleted by .ts_depunct(), not flattened.
+.ts_diacritic_letters <- c(
   a = paste0(
     "\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u0101\u0103\u0105\u01ce",
     "\u1ea7\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5\u0100\u0102\u0104"
@@ -146,17 +146,17 @@
 )
 
 # Letters that become two letters (not a one-for-one swap)
-.tt_diacritic_ligatures <- c(
+.ts_diacritic_ligatures <- c(
   "\u00e6" = "ae", "\u00c6" = "ae", "\u0153" = "oe", "\u0152" = "oe",
   "\u00df" = "ss", "\u00fe" = "th", "\u00de" = "th",
   "\u0133" = "ij", "\u0132" = "ij"
 )
 
 # The one-for-one swaps as a pair of strings for chartr()
-.tt_diacritics <- list(
-  from = paste(.tt_diacritic_letters, collapse = ""),
+.ts_diacritics <- list(
+  from = paste(.ts_diacritic_letters, collapse = ""),
   to = paste(
-    strrep(names(.tt_diacritic_letters), nchar(.tt_diacritic_letters)),
+    strrep(names(.ts_diacritic_letters), nchar(.ts_diacritic_letters)),
     collapse = ""
   )
 )
@@ -169,16 +169,16 @@
 #' @return Character vector, depunctuated and lower-cased.
 #' @keywords internal
 #' @noRd
-tt_depunct <- function(x) {
+.ts_depunct <- function(x) {
   # Diacritic flattening (precomposed Latin-1 / Latin Extended letters). Almost
   # all names are pure ASCII, so only run these passes on the (few) elements
   # that contain non-ASCII characters.
   nonascii <- which(nchar(x, type = "bytes") != nchar(x, type = "chars"))
   if (length(nonascii)) {
-    y <- chartr(.tt_diacritics$from, .tt_diacritics$to, x[nonascii])
-    for (i in seq_along(.tt_diacritic_ligatures)) {
+    y <- chartr(.ts_diacritics$from, .ts_diacritics$to, x[nonascii])
+    for (i in seq_along(.ts_diacritic_ligatures)) {
       y <- gsub(
-        names(.tt_diacritic_ligatures)[i], .tt_diacritic_ligatures[[i]], y,
+        names(.ts_diacritic_ligatures)[i], .ts_diacritic_ligatures[[i]], y,
         fixed = TRUE
       )
     }
@@ -209,13 +209,13 @@ tt_depunct <- function(x) {
 #' @return Data frame with the columns in `.ts_name_parts`.
 #' @keywords internal
 #' @noRd
-tt_parsenames <- function(names, strip_qualifiers = FALSE) {
+.ts_parsenames <- function(names, strip_qualifiers = FALSE) {
   name <- enc2utf8(names)
 
   # Optional taxastand extension: strip open-nomenclature qualifiers before
   # the whitespace clean-up below removes the double space left behind.
   if (isTRUE(strip_qualifiers)) {
-    name <- gsub(.tt_qualifier_re, "", name, perl = TRUE)
+    name <- gsub(.ts_qualifier_re, "", name, perl = TRUE)
   }
 
   # A slash separates people in an author string ("Smith/Jones"): make it a
@@ -239,7 +239,7 @@ tt_parsenames <- function(names, strip_qualifiers = FALSE) {
   # The big anchored parse regex (line 61); perl = TRUE to match gawk captures.
   # The seven capture groups are the parts of the name; a group that did not
   # take part in the match, or a name that did not match, gives "".
-  m <- regexpr(.tt_parse_re, name, perl = TRUE)
+  m <- regexpr(.ts_parse_re, name, perl = TRUE)
   start <- attr(m, "capture.start")
   len <- attr(m, "capture.length")
   parts <- lapply(seq_len(7L), function(i) {
@@ -255,7 +255,7 @@ tt_parsenames <- function(names, strip_qualifiers = FALSE) {
     x
   })
 
-  fail <- .tt_parse_failed(parts, name, matched)
+  fail <- .ts_parse_failed(parts, name, matched)
 
   # A failed name has all parts empty
   parsed <- lapply(parts, function(x) {
@@ -269,28 +269,28 @@ tt_parsenames <- function(names, strip_qualifiers = FALSE) {
 # Validation (test = 1; lines 87-101). A name fails if it did not match, any
 # field regex fails, or the depuncted re-made string differs from the input.
 # `parts` is a list of the seven fields as character vectors ("" if empty).
-.tt_parse_failed <- function(parts, name, matched) {
+.ts_parse_failed <- function(parts, name, matched) {
   remade <- do.call(paste, c(parts, sep = " "))
   remade <- gsub(" {2,}", " ", remade, perl = TRUE)
   remade <- gsub("(^ | $)", "", remade, perl = TRUE)
 
   depunct_eq <-
-    gsub("\u00d7", "x", tt_depunct(remade), fixed = TRUE) ==
-      gsub("\u00d7", "x", tt_depunct(name), fixed = TRUE)
+    gsub("\u00d7", "x", .ts_depunct(remade), fixed = TRUE) ==
+      gsub("\u00d7", "x", .ts_depunct(name), fixed = TRUE)
 
   # A particle alone ("Foo bar de") is not an author
   only_particles <- grepl(
-    paste0("^", .tt_particle_chain, "$"), parts[[7]],
+    paste0("^", .ts_particle_chain, "$"), parts[[7]],
     perl = TRUE
   )
 
   !matched |
     only_particles |
-    !grepl(.tt_v1, parts[[1]], perl = TRUE) |
-    !grepl(.tt_v2, parts[[2]], perl = TRUE) |
-    !grepl(.tt_v3, parts[[3]], perl = TRUE) |
-    !grepl(.tt_v4, parts[[4]], perl = TRUE) |
-    !grepl(.tt_v5, parts[[5]], perl = TRUE) |
-    !grepl(.tt_v6, parts[[6]], perl = TRUE) |
+    !grepl(.ts_v1, parts[[1]], perl = TRUE) |
+    !grepl(.ts_v2, parts[[2]], perl = TRUE) |
+    !grepl(.ts_v3, parts[[3]], perl = TRUE) |
+    !grepl(.ts_v4, parts[[4]], perl = TRUE) |
+    !grepl(.ts_v5, parts[[5]], perl = TRUE) |
+    !grepl(.ts_v6, parts[[6]], perl = TRUE) |
     !depunct_eq
 }
