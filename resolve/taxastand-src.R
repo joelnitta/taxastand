@@ -2128,6 +2128,19 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 #' whether to use names that have the same specific epithet and infraspecific
 #' epithet (autonyms).
 #'
+#' @section Misapplied names and taxon concepts:
+#' A name used for a different taxon than its author meant (`Dryopteris
+#' carthusiana auct. non (Vill.) H.P.Fuchs`) or for a specific concept
+#' (`Mikania aschersonii sensu Pruski`) is not the same name as the one with
+#' the original author, and taxastand does not try to match it. The words
+#' `auct.`, `sensu` and `non` (and the names after them) are read as part of the
+#' author, so such a query only matches a reference name that has the same
+#' text (or is within `max_dist`, for a fuzzy match); otherwise it is `no_match`. If you want to match the name
+#' anyway, remove these elements from the query first, or give the match with
+#' `manual_match`. A reference may contain misapplied names (for example, rows
+#' with `taxonomicStatus` "misapplied" in WFO); `ts_resolve_names()` treats them
+#' like synonyms and reports the status in `matched_status`.
+#'
 #' @section Match types:
 #' The `match_type` column says how a query was matched. Types are tried in
 #' the order listed below, and the first one that finds a match is reported, so

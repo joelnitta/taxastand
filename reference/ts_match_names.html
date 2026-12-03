@@ -239,6 +239,21 @@ whether to use names that have the same specific epithet and infraspecific
 epithet (autonyms).</p>
     </div>
     <div class="section level2">
+    <h2 id="misapplied-names-and-taxon-concepts">Misapplied names and taxon concepts<a class="anchor" aria-label="anchor" href="#misapplied-names-and-taxon-concepts"></a></h2>
+
+
+<p>A name used for a different taxon than its author meant (<code>Dryopteris carthusiana auct. non (Vill.) H.P.Fuchs</code>) or for a specific concept
+(<code>Mikania aschersonii sensu Pruski</code>) is not the same name as the one with
+the original author, and taxastand does not try to match it. The words
+<code>auct.</code>, <code>sensu</code> and <code>non</code> (and the names after them) are read as part of the
+author, so such a query only matches a reference name that has the same
+text (or is within <code>max_dist</code>, for a fuzzy match); otherwise it is <code>no_match</code>. If you want to match the name
+anyway, remove these elements from the query first, or give the match with
+<code>manual_match</code>. A reference may contain misapplied names (for example, rows
+with <code>taxonomicStatus</code> "misapplied" in WFO); <code><a href="ts_resolve_names.html">ts_resolve_names()</a></code> treats them
+like synonyms and reports the status in <code>matched_status</code>.</p>
+    </div>
+    <div class="section level2">
     <h2 id="match-types">Match types<a class="anchor" aria-label="anchor" href="#match-types"></a></h2>
 
 

@@ -51,9 +51,9 @@ touched.
 
 ``` r
 ts_show_ref_cache()
-#> No downloaded files in /tmp/Rtmps1s15s/taxastand
+#> No downloaded files in /tmp/RtmpXi7BD6/taxastand
 #> [1] file     size     modified path    
 #> <0 rows> (or 0-length row.names)
 ts_clear_ref_cache()
-#> Nothing to delete in /tmp/Rtmps1s15s/taxastand
+#> Nothing to delete in /tmp/RtmpXi7BD6/taxastand
 ```

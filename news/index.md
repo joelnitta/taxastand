@@ -4,6 +4,13 @@
 
 ### Major changes
 
+- **Misapplied names are documented
+  ([\#174](https://github.com/joelnitta/taxastand/issues/174)).**
+  [`?ts_match_names`](https://joelnitta.github.io/taxastand/reference/ts_match_names.md)
+  has a section on `auct.`, `sensu` and `non`: they are part of the
+  author, so such a query does not match the name with the original
+  author. A test covers it.
+
 - **[`ts_match_names()`](https://joelnitta.github.io/taxastand/reference/ts_match_names.md)
   accepts a Darwin Core table as `ref`, and
   [`ts_resolve_names()`](https://joelnitta.github.io/taxastand/reference/ts_resolve_names.md)
