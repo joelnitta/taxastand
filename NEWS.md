@@ -2,6 +2,10 @@
 
 ## Major changes
 
+* **Misapplied names are documented (#174).** `?ts_match_names` has a section on
+  `auct.`, `sensu` and `non`: they are part of the author, so such a query does
+  not match the name with the original author. A test covers it.
+
 * **`ts_match_names()` accepts a Darwin Core table as `ref`, and
   `ts_resolve_names()` has a `manual_match` argument (#194).** A table such as
   `filmy_taxonomy` or the output of `ts_load_ref()` is matched by its

@@ -697,3 +697,16 @@ test_that("ts_resolve_names() takes manual_match", {
     "character vector"
   )
 })
+
+test_that("misapplied names (auct., sensu, non) are not matched to the name", {
+  ref <- c(
+    "Dryopteris carthusiana (Vill.) H.P.Fuchs", "Mikania aschersonii Hieron."
+  )
+  query <- c(
+    "Dryopteris carthusiana auct.",
+    "Dryopteris carthusiana auct. non (Vill.) H.P.Fuchs",
+    "Mikania aschersonii sensu Pruski"
+  )
+  res <- ts_match_names(query, ref)
+  expect_equal(res$match_type, rep("no_match", 3))
+})
