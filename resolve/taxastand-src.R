@@ -7,18 +7,18 @@
 # building is a large speed-up when the reference is much bigger than the set
 # of query genera.
 #
-# Genera are compared in normalized form (tt_depunct(): lower-cased, punctuation
+# Genera are compared in normalized form (.ts_depunct(): lower-cased, punctuation
 # and diacritics removed), which is how the matcher's keys compare them, so the
 # filter keeps everything that could match under those keys.
 
 # Normalized genus keys to keep, given the parsed query. This is the single
 # place to extend the set of genera considered. Query genera that are not in
 # the reference are fuzzy-matched to reference genera within `max_dist_genus`
-# (see tt_matchnames()), so those neighboring genera are kept too.
+# (see .ts_matchnames()), so those neighboring genera are kept too.
 .ts_genus_keep_keys <- function(query_parsed_df, ref_genus_keys = NULL,
                                 max_dist_genus = 0) {
   genera <- query_parsed_df$genus_name
-  keys <- unique(tt_depunct(genera[!is.na(genera)]))
+  keys <- unique(.ts_depunct(genera[!is.na(genera)]))  # nolint: object_usage_linter.
   if (max_dist_genus > 0 && length(ref_genus_keys)) {
     ref_genus_keys <- unique(ref_genus_keys)
     missing <- setdiff(keys, ref_genus_keys)
@@ -32,9 +32,9 @@
 }
 
 # Cheap genus key from a raw (unparsed) name: its first word, ignoring a
-# leading hybrid sign, normalized with tt_depunct().
+# leading hybrid sign, normalized with .ts_depunct().
 .ts_raw_genus_key <- function(x) {
-  tt_depunct(sub(
+  .ts_depunct(sub(  # nolint: object_usage_linter.
     "^[[:space:]]*(?:\u00d7[[:space:]]*|x[[:space:]]+)?([^[:space:]]*).*$",
     "\\1", x,
     perl = TRUE
@@ -43,7 +43,7 @@
 
 # Subset a parsed reference data frame to those that could match a query genus
 .ts_filter_parsed_reference <- function(ref_parsed_df, keep_keys) {
-  ref_parsed_df[tt_depunct(ref_parsed_df$genus_name) %in% keep_keys, ]
+  ref_parsed_df[.ts_depunct(ref_parsed_df$genus_name) %in% keep_keys, ]  # nolint: object_usage_linter.
 }
 
 # Zero-row parsed-names data frame (same columns as ts_parse_names() output),
@@ -63,7 +63,7 @@
   )
 }
 
-# ---- R/matchnames_engine.R
+# ---- R/match_helpers.R
 # Pure-R reimplementation of taxon-tools `matchnames` (the `-F` / ALLFUZZY,
 # non-interactive mode, which is the only mode taxastand uses).
 #
@@ -91,7 +91,7 @@
 # Collapse internal/leading/trailing spaces (matchnames `cleanspaces`). Needed
 # because `query` and `ref` can be parsed data frames edited by the user, whose
 # fields may contain stray spaces (test-legacy-behaviors.R).
-.tt_cleanspaces <- function(x) {
+.ts_cleanspaces <- function(x) {
   gsub("^ +| +$", "", gsub(" {2,}", " ", x, perl = TRUE), perl = TRUE)
 }
 
@@ -99,7 +99,7 @@
 # (ICN Art. 60-61 variants): ae/oe -> e, y -> i, ph -> f, rh -> r, th -> t and
 # a final ii -> i. `x` must already be depunctuated (lower-case ASCII), so e.g.
 # "sylvestris" and "silvestris" both become "silvestris".
-.tt_orthfold <- function(x) {
+.ts_orthfold <- function(x) {
   x <- gsub("ae|oe", "e", x, perl = TRUE)
   x <- gsub("ii$", "i", x, perl = TRUE)
   x <- gsub("y", "i", x, fixed = TRUE)
@@ -112,7 +112,7 @@
 # them (read_data lines 154-158): cleanspaces; missing values become "". The
 # original also blanked the strings NULL and \N (SQL-dump nulls); that is not
 # done here, as a real value such as an author "NULL" must be kept (#173).
-.tt_clean_fields <- function(parsed) {
+.ts_clean_fields <- function(parsed) {
   assertthat::assert_that(
     inherits(parsed, "data.frame"),
     msg = "df must be of class 'data.frame'"
@@ -128,7 +128,7 @@
   field <- function(x) {
     x <- as.character(x)
     x[is.na(x)] <- ""
-    .tt_cleanspaces(enc2utf8(x))
+    .ts_cleanspaces(enc2utf8(x))
   }
   list(
     code = enc2utf8(as.character(parsed$id)),
@@ -140,23 +140,23 @@
 }
 
 # The orthographic-variant keys of the records whose epithets contain a letter
-# group that .tt_orthfold() changes; all other records have the same key as
+# group that .ts_orthfold() changes; all other records have the same key as
 # `out`, their punct / canon key
-.tt_orth_key <- function(out, f, method) {
+.ts_orth_key <- function(out, f, method) {
   i <- grep("ae|oe|y|ph|rh|th|ii", tolower(paste(f$s, f$ssp)), perl = TRUE)
   if (method == "orthvar") {
     out[i] <- paste0(
-      tt_depunct(paste0(f$xg, f$g, f$xs))[i],
-      .tt_orthfold(tt_depunct(f$s[i])),
-      tt_depunct(f$st[i]),
-      .tt_orthfold(tt_depunct(f$ssp[i])),
-      tt_depunct(f$a[i])
+      .ts_depunct(paste0(f$xg, f$g, f$xs))[i],  # nolint: object_usage_linter.
+      .ts_orthfold(.ts_depunct(f$s[i])),
+      .ts_depunct(f$st[i]),
+      .ts_orthfold(.ts_depunct(f$ssp[i])),
+      .ts_depunct(f$a[i])
     )
   } else {
     out[i] <- paste0(
-      tt_depunct(f$g[i]),
-      .tt_orthfold(tt_depunct(f$s[i])),
-      .tt_orthfold(tt_depunct(f$ssp[i]))
+      .ts_depunct(f$g[i]),  # nolint: object_usage_linter.
+      .ts_orthfold(.ts_depunct(f$s[i])),
+      .ts_orthfold(.ts_depunct(f$ssp[i]))
     )
   }
   out
@@ -166,21 +166,21 @@
 # Returns a list of equal-length vectors plus `key(method)`, which computes
 # (and memoizes) the comparison key for a match method only when first asked
 # for, so a method no query ever reaches costs nothing.
-.tt_record_keys <- function(parsed) {
-  f <- .tt_clean_fields(parsed)
+.ts_record_keys <- function(parsed) {
+  f <- .ts_clean_fields(parsed)
   a <- f$a
   namex <- paste0(f$xg, f$g, f$xs, f$s, f$st, f$ssp) # all parts, no author
-  exact <- .tt_cleanspaces(paste(f$xg, f$g, f$xs, f$s, f$st, f$ssp, a))
+  exact <- .ts_cleanspaces(paste(f$xg, f$g, f$xs, f$s, f$st, f$ssp, a))
   punct_in <- paste0(namex, a)
   cache <- new.env(parent = emptyenv())
 
-  # tt_depunct() is a pure function of its input string, so a key that differs
+  # .ts_depunct() is a pure function of its input string, so a key that differs
   # from the punct key only for some records is derived from it, re-depuncting
   # just the records whose input string changed.
   derive <- function(new_in) {
     out <- key("punct")
     chg <- new_in != punct_in
-    out[chg] <- tt_depunct(new_in[chg])
+    out[chg] <- .ts_depunct(new_in[chg])  # nolint: object_usage_linter.
     out
   }
 
@@ -190,8 +190,8 @@
     }
     val <- switch(method,
       exact = exact,
-      punct = tt_depunct(punct_in),
-      canon = tt_depunct(paste0(f$g, f$s, f$ssp)),
+      punct = .ts_depunct(punct_in),  # nolint: object_usage_linter.
+      canon = .ts_depunct(paste0(f$g, f$s, f$ssp)),
       irank = derive(paste0(f$xg, f$g, f$xs, f$s, f$ssp, a)),
       basio = derive(paste0(namex, sub("^\\([^)]+\\)", "", a))),
       `in` = derive(paste0(namex, sub(" [iI]n .*$", "", a))),
@@ -206,8 +206,8 @@
       basexin = derive(
         paste0(namex, gsub("(^\\([^)]+\\)| ([eE]x|[iI]n) .*$)", "", a))
       ),
-      orthvar = .tt_orth_key(key("punct"), f, method),
-      canonorth = .tt_orth_key(key("canon"), f, method),
+      orthvar = .ts_orth_key(key("punct"), f, method),
+      canonorth = .ts_orth_key(key("canon"), f, method),
       stop("unknown key method: ", method)
     )
     assign(method, val, envir = cache)
@@ -224,7 +224,7 @@
 
 # Name of each parsed-name field, in record order, as used in the output
 # columns (suffixed `_query` / `_ref`)
-.tt_field_suffixes <- c(
+.ts_field_suffixes <- c(
   "genus_hybrid_sign", "genus_name", "species_hybrid_sign", "specific_epithet",
   "infraspecific_rank", "infraspecific_epithet", "author"
 )
@@ -233,7 +233,7 @@
 # letters) between the characters `a` (a character vector) and the string `b`.
 # Row by row; within a row the insertion step, d[j] = min(t[j], d[j - 1] + 1),
 # is a running minimum of t[j] - j, which keeps each row vectorised.
-.tt_osa <- function(a, b) {
+.ts_osa <- function(a, b) {
   b <- strsplit(b, "", fixed = TRUE)[[1]]
   n <- length(a)
   m <- length(b)
@@ -272,7 +272,7 @@
 #' reference names.
 #'
 #' @param query,ref Data frames of parsed names (see `ts_parse_names()`).
-#' @param ref_keys Optional output of `.tt_record_keys()` for the reference
+#' @param ref_keys Optional output of `.ts_record_keys()` for the reference
 #'   (e.g. memoized by a prepared reference); used instead of `ref`.
 #' @param max_dist Integer; max Levenshtein distance for fuzzy matching.
 #' @param match_canon Logical; the `-c` option (CFO / canonical-form match).
@@ -291,45 +291,45 @@
 #' @importFrom stats setNames
 #' @importFrom utils adist
 #' @noRd
-tt_matchnames <- function(query, ref, max_dist = 3,
+.ts_matchnames <- function(query, ref, max_dist = 3,
                           match_canon = FALSE,
                           max_dist_genus = 0,
                           transpositions = FALSE, ref_keys = NULL) {
-  m <- .tt_new_match(
-    A = .tt_record_keys(query),
-    B = if (is.null(ref_keys)) .tt_record_keys(ref) else ref_keys,
+  m <- .ts_new_match(
+    A = .ts_record_keys(query),
+    B = if (is.null(ref_keys)) .ts_record_keys(ref) else ref_keys,
     max_dist = as.numeric(max_dist),
     max_dist_genus = as.numeric(max_dist_genus),
     transpositions = transpositions
   )
   # Exact and rule-based stages, most certain first
-  .tt_stage_eq(m, "exact", "exact")
-  .tt_stage_eq(m, "punct", "punct")
-  .tt_stage_pm(m, "basio", "basionym")
-  .tt_stage_pm(m, "in", "in_author")
-  .tt_stage_pm(m, "exauth", "ex_validating")
-  .tt_stage_eq(m, "exauth", "ex_validating", "both")
-  .tt_stage_pm(m, "exin", "ex_first")
-  .tt_stage_eq(m, "basexin", "basionym_in_ex", "both")
-  .tt_stage_eq(m, "irank", "rank")
-  .tt_stage_eq(m, "orthvar", "orthvar")
+  .ts_stage_eq(m, "exact", "exact")
+  .ts_stage_eq(m, "punct", "punct")
+  .ts_stage_pm(m, "basio", "basionym")
+  .ts_stage_pm(m, "in", "in_author")
+  .ts_stage_pm(m, "exauth", "ex_validating")
+  .ts_stage_eq(m, "exauth", "ex_validating", "both")
+  .ts_stage_pm(m, "exin", "ex_first")
+  .ts_stage_eq(m, "basexin", "basionym_in_ex", "both")
+  .ts_stage_eq(m, "irank", "rank")
+  .ts_stage_eq(m, "orthvar", "orthvar")
 
-  .tt_stages_canon_fuzzy(m, match_canon)
+  .ts_stages_canon_fuzzy(m, match_canon)
 
-  .tt_assemble(m)
+  .ts_assemble(m)
 }
 
 # The stages after the rule-based ones: canonical-name matches (if allowed) and
 # fuzzy matches, for what is still unmatched
-.tt_stages_canon_fuzzy <- function(m, match_canon) {
+.ts_stages_canon_fuzzy <- function(m, match_canon) {
   A <- m$A
   B <- m$B
   # auct.: only a canonical-form match is allowed, else no_match
   cfo <- isTRUE(match_canon)
   auct <- m$pending[A$auct[m$pending]]
   if (cfo && length(auct)) {
-    .tt_accept(
-      m, auct, .tt_lookup(m, A$key("canon")[auct], "canon"),
+    .ts_accept(
+      m, auct, .ts_lookup(m, A$key("canon")[auct], "canon"),
       "canonical"
     )
   }
@@ -339,15 +339,15 @@ tt_matchnames <- function(query, ref, max_dist = 3,
   others <- m$pending[!A$auct[m$pending]]
   others <- others[A$genus[others] %in% B$genus]
   canon <- others[A$no_auth[others]]
-  if (length(canon)) .tt_stage_canonfuzzy(m, canon)
+  if (length(canon)) .ts_stage_canonfuzzy(m, canon)
   whole <- others[!A$no_auth[others]]
-  if (length(whole)) .tt_stage_allfuzzy(m, whole)
+  if (length(whole)) .ts_stage_allfuzzy(m, whole)
 
   # Optional canonical-form match for anything still unmatched
   others <- m$pending[!A$auct[m$pending]]
   if (cfo && length(others)) {
-    .tt_accept(
-      m, others, .tt_lookup(m, A$key("canon")[others], "canon"),
+    .ts_accept(
+      m, others, .ts_lookup(m, A$key("canon")[others], "canon"),
       "canonical"
     )
   }
@@ -355,7 +355,7 @@ tt_matchnames <- function(query, ref, max_dist = 3,
   # Genus-level fuzzy matching for queries whose genus is not in the reference
   others <- m$pending[!A$auct[m$pending]]
   others <- others[!A$genus[others] %in% B$genus]
-  if (m$max_dist_genus > 0 && length(others)) .tt_stage_genusfuzzy(m, others)
+  if (m$max_dist_genus > 0 && length(others)) .ts_stage_genusfuzzy(m, others)
 }
 
 # ---- Matching state and stages -----------------------------------------------
@@ -364,7 +364,7 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # `res_type`, `res_side` (which name had the element the rule ignored: "query",
 # "reference", "both", or NA), `res_dist` (list of fuzzy distances) and
 # `pending` (queries not yet matched).
-.tt_new_match <- function(A, B, max_dist, max_dist_genus, transpositions) {
+.ts_new_match <- function(A, B, max_dist, max_dist_genus, transpositions) {
   m <- new.env(parent = emptyenv())
   m$A <- A
   m$B <- B
@@ -385,7 +385,7 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # character vector per query key (empty if none). Every reference record that
 # shares the key is returned, in reference order, so ties are reported rather
 # than resolved by an arbitrary choice.
-.tt_lookup <- function(m, qkeys, method) {
+.ts_lookup <- function(m, qkeys, method) {
   # Hash the (few) distinct query keys and probe them with the reference keys,
   # rather than hashing the whole reference
   bk <- m$B$key(method)
@@ -397,8 +397,8 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 }
 
 # Accept matches (not to the query itself) for queries `idx`; `rc` is a list of
-# candidate ref codes per query (see .tt_lookup())
-.tt_accept <- function(m, idx, rc, type, side = NA_character_) {
+# candidate ref codes per query (see .ts_lookup())
+.ts_accept <- function(m, idx, rc, type, side = NA_character_) {
   rc <- Map(
     function(codes, self) unique(codes[codes != self]), rc,
     m$A$code[idx]
@@ -414,25 +414,25 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 
 # Record several (fuzzy) hits `codes` for query `qi`, with distances `dist`.
 # The caller drops the matched queries from `pending` once it has gone through
-# all its queries (.tt_sync_pending()), which is much cheaper than doing it for
+# all its queries (.ts_sync_pending()), which is much cheaper than doing it for
 # every query.
-.tt_record_hits <- function(m, qi, codes, type, dist = NULL) {
+.ts_record_hits <- function(m, qi, codes, type, dist = NULL) {
   m$res_code[[qi]] <- codes
   m$res_type[qi] <- type
   if (!is.null(dist)) m$res_dist[[qi]] <- dist
 }
 
 # Drop queries that have a result from `pending`
-.tt_sync_pending <- function(m) {
+.ts_sync_pending <- function(m) {
   m$pending <- m$pending[is.na(m$res_type[m$pending])]
 }
 
 # Stage: query[method] key present in the reference
-.tt_stage_eq <- function(m, method, outtype, side = NA_character_) {
+.ts_stage_eq <- function(m, method, outtype, side = NA_character_) {
   idx <- m$pending
   if (length(idx)) {
-    .tt_accept(
-      m, idx, .tt_lookup(m, m$A$key(method)[idx], method), outtype, side
+    .ts_accept(
+      m, idx, .ts_lookup(m, m$A$key(method)[idx], method), outtype, side
     )
   }
 }
@@ -441,19 +441,19 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # one name has an element that the rule ignores. The side says which: the
 # reference (the `method` key of the reference is compared with the punct key
 # of the query) or the query.
-.tt_stage_pm <- function(m, method, outtype) {
+.ts_stage_pm <- function(m, method, outtype) {
   idx <- m$pending
   if (!length(idx)) {
     return(invisible())
   }
-  .tt_accept(
-    m, idx, .tt_lookup(m, m$A$key("punct")[idx], method),
+  .ts_accept(
+    m, idx, .ts_lookup(m, m$A$key("punct")[idx], method),
     outtype, "reference"
   )
   idx <- m$pending
   if (length(idx)) {
-    .tt_accept(
-      m, idx, .tt_lookup(m, m$A$key(method)[idx], "punct"),
+    .ts_accept(
+      m, idx, .ts_lookup(m, m$A$key(method)[idx], "punct"),
       outtype, "query"
     )
   }
@@ -462,7 +462,7 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # genus -> reference rows (one per distinct code), in reference order (so hit
 # order does not depend on the arbitrary id strings or on which reference names
 # were filtered out); built on first use
-.tt_genus_rows <- function(m) {
+.ts_genus_rows <- function(m) {
   if (is.null(m$genus_rows)) {
     first <- !duplicated(m$B$code)
     m$genus_rows <- split(which(first), m$B$genus[first])
@@ -481,7 +481,7 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # max_dist edits (each edit, a swap included, changes the length by at most
 # one), so they are not compared and their distance is left `NA`; every
 # distance that is <= max_dist is unchanged.
-.tt_fuzzy_dist <- function(m, q, r) {
+.ts_fuzzy_dist <- function(m, q, r) {
   d <- rep(NA_integer_, length(r))
   near <- which(abs(nchar(r) - nchar(q)) <= m$max_dist)
   d[near] <- as.integer(adist(q, r[near]))
@@ -497,13 +497,13 @@ tt_matchnames <- function(query, ref, max_dist = 3,
     k <- 0L
     for (bg in swapped) k <- k + grepl(bg, rt, fixed = TRUE)
     todo <- todo[k >= 1L & d[todo] - k <= m$max_dist]
-    for (i in todo) d[i] <- .tt_osa(ch, r[i])
+    for (i in todo) d[i] <- .ts_osa(ch, r[i])
   }
   d
 }
 
 # Reference rows (not the query itself) among `rows`
-.tt_not_self <- function(m, rows, qi) {
+.ts_not_self <- function(m, rows, qi) {
   rows[m$B$code[rows] != m$A$code[qi]]
 }
 
@@ -513,14 +513,14 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # canonical name are returned ("canonical"); failing that, those whose
 # canonical name differs only by Latin spelling variants ("orthvar");
 # failing that, all within max_dist ("fuzzy_canonical").
-.tt_stage_canonfuzzy <- function(m, idx) {
+.ts_stage_canonfuzzy <- function(m, idx) {
   rcf <- m$B$key("canon")
   qcf <- m$A$key("canon")
   orth <- NULL # canonical orthvar keys, built when first needed
   for (qi in idx) {
-    rows <- .tt_not_self(m, .tt_genus_rows(m)[[m$A$genus[qi]]], qi)
+    rows <- .ts_not_self(m, .ts_genus_rows(m)[[m$A$genus[qi]]], qi)
     if (!length(rows)) next
-    d <- .tt_fuzzy_dist(m, qcf[qi], rcf[rows])
+    d <- .ts_fuzzy_dist(m, qcf[qi], rcf[rows])
     if (any(d == 0L, na.rm = TRUE)) {
       keep <- !is.na(d) & d == 0L
       type <- "canonical"
@@ -538,29 +538,29 @@ tt_matchnames <- function(query, ref, max_dist = 3,
       }
     }
     if (any(keep)) {
-      .tt_record_hits(
+      .ts_record_hits(
         m, qi, m$B$code[rows][keep], type,
         if (type == "fuzzy_canonical") d[keep]
       )
     }
   }
-  .tt_sync_pending(m)
+  .ts_sync_pending(m)
 }
 
 # Stage: every same-genus ref within max_dist of the whole (depunctuated) name
-.tt_stage_allfuzzy <- function(m, idx) {
+.ts_stage_allfuzzy <- function(m, idx) {
   rpunct <- m$B$key("punct")
   qpunct <- m$A$key("punct")
   for (qi in idx) {
-    rows <- .tt_not_self(m, .tt_genus_rows(m)[[m$A$genus[qi]]], qi)
+    rows <- .ts_not_self(m, .ts_genus_rows(m)[[m$A$genus[qi]]], qi)
     if (!length(rows)) next
-    d <- .tt_fuzzy_dist(m, qpunct[qi], rpunct[rows])
+    d <- .ts_fuzzy_dist(m, qpunct[qi], rpunct[rows])
     keep <- !is.na(d) & d <= m$max_dist
     if (any(keep)) {
-      .tt_record_hits(m, qi, m$B$code[rows][keep], "fuzzy", d[keep])
+      .ts_record_hits(m, qi, m$B$code[rows][keep], "fuzzy", d[keep])
     }
   }
-  .tt_sync_pending(m)
+  .ts_sync_pending(m)
 }
 
 # Stage: the query genus is not in the reference (typically a misspelling).
@@ -569,9 +569,9 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # stages (author-less queries on the canonical name, others on the whole name),
 # with the total distance, genus edits included, limited by `max_dist`. Match
 # type "fuzzy_genus".
-.tt_stage_genusfuzzy <- function(m, idx) {
+.ts_stage_genusfuzzy <- function(m, idx) {
   ref_genera <- unique(m$B$genus)
-  ref_genera_key <- tt_depunct(ref_genera)
+  ref_genera_key <- .ts_depunct(ref_genera)  # nolint: object_usage_linter.
   keys <- list(
     canon = list(q = m$A$key("canon"), r = m$B$key("canon")),
     whole = list(q = m$A$key("punct"), r = m$B$key("punct"))
@@ -580,25 +580,25 @@ tt_matchnames <- function(query, ref, max_dist = 3,
   for (qi in idx) {
     qg <- m$A$genus[qi]
     if (is.null(near[[qg]])) {
-      d <- as.integer(adist(tt_depunct(qg), ref_genera_key))
+      d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))  # nolint: object_usage_linter.
       near[[qg]] <- ref_genera[!is.na(d) & d <= m$max_dist_genus]
     }
-    rows <- unique(unlist(.tt_genus_rows(m)[near[[qg]]], use.names = FALSE))
-    rows <- .tt_not_self(m, rows, qi)
+    rows <- unique(unlist(.ts_genus_rows(m)[near[[qg]]], use.names = FALSE))
+    rows <- .ts_not_self(m, rows, qi)
     if (!length(rows)) next
     k <- keys[[if (m$A$no_auth[qi]) "canon" else "whole"]]
-    d <- .tt_fuzzy_dist(m, k$q[qi], k$r[rows])
+    d <- .ts_fuzzy_dist(m, k$q[qi], k$r[rows])
     keep <- !is.na(d) & d <= m$max_dist
     if (any(keep)) {
-      .tt_record_hits(m, qi, m$B$code[rows][keep], "fuzzy_genus", d[keep])
+      .ts_record_hits(m, qi, m$B$code[rows][keep], "fuzzy_genus", d[keep])
     }
   }
-  .tt_sync_pending(m)
+  .ts_sync_pending(m)
 }
 
 # Combine the per-query results into the output data frame (one row per match;
 # unmatched queries get one "no_match" row)
-.tt_assemble <- function(m) {
+.ts_assemble <- function(m) {
   A <- m$A
   B <- m$B
   n_q <- length(A$code)
@@ -637,18 +637,18 @@ tt_matchnames <- function(query, ref, max_dist = 3,
     dist = dist,
     match_side = side
   )
-  for (k in seq_along(.tt_field_suffixes)) {
-    out[[paste0(.tt_field_suffixes[k], "_query")]] <- A$fields[[k]][qi]
+  for (k in seq_along(.ts_field_suffixes)) {
+    out[[paste0(.ts_field_suffixes[k], "_query")]] <- A$fields[[k]][qi]
   }
-  for (k in seq_along(.tt_field_suffixes)) {
-    out[[paste0(.tt_field_suffixes[k], "_ref")]] <- B$fields[[k]][ri]
+  for (k in seq_along(.ts_field_suffixes)) {
+    out[[paste0(.ts_field_suffixes[k], "_ref")]] <- B$fields[[k]][ri]
   }
   out[-4] <- lapply(out[-4], na_empty)
   as.data.frame(out)
 }
 # nolint end
 
-# ---- R/parsenames_engine.R
+# ---- R/parse_helpers.R
 # Pure-R reimplementation of taxon-tools `parsenames`
 #
 # Copyright (c) Cam Webb, 2018 (taxon-tools, GPL-3), and Joel Nitta, 2026.
@@ -690,8 +690,8 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # epithet group below would take the word as an epithet, so it is limited to a
 # closed list: a lowercase word counts as a particle only when a capital letter
 # or "(" follows it, with or without a space ("duQuesnay"), or when nothing
-# follows it (such a name is then rejected: see .tt_parse_failed()).
-.tt_particles <- paste(
+# follows it (such a name is then rejected: see .ts_parse_failed()).
+.ts_particles <- paste(
   c(
     "de", "del", "della", "dell", "dei", "degli", "di", "da", "das", "dos",
     "do", "du", "des", "van", "von", "vom", "der", "den", "ter", "ten", "te",
@@ -702,16 +702,16 @@ tt_matchnames <- function(query, ref, max_dist = 3,
   ),
   collapse = "|"
 )
-.tt_particle_chain <- paste0("(?:", .tt_particles, ")(?: (?:", .tt_particles, "))*")
-.tt_author_particles <- paste0(
-  "(?:", .tt_particle_chain, "(?: (?:[[:upper:]]|\\()|(?=[[:upper:]])|$)",
+.ts_particle_chain <- paste0("(?:", .ts_particles, ")(?: (?:", .ts_particles, "))*")
+.ts_author_particles <- paste0(
+  "(?:", .ts_particle_chain, "(?: (?:[[:upper:]]|\\()|(?=[[:upper:]])|$)",
   "|d['\u2019]|d (?=[[:upper:]])|(?:auctt?|hort)\\.)"
 )
 
 # The single large parsing regex (parsenames line 61). Groups:
 #   1 genus hybrid | 2 genus | 3 species hybrid | 4 species |
 #   5 infraspecific rank | 6 infraspecific epithet | 7 author string
-.tt_parse_re <- paste0(
+.ts_parse_re <- paste0(
   "(*UCP)", # Unicode-aware POSIX classes
   "^([\u00d7xX]?) ?", # 1 genus hybrid sign
   "([A-Z][a-z\u00eb-]+) ?", # 2 genus name
@@ -720,7 +720,7 @@ tt_matchnames <- function(query, ref, max_dist = 3,
   # 5 rank
   "(var\\.|f\\.|forma|subf\\.|taxon|fo\\.|subsp\\.|prol\\.|nothovar\\.|",
   "lus\\.|\\[infrasp\\.unranked\\])? ?",
-  "(?!", .tt_author_particles, ")([a-z\ufb02_-]+)? ?", # 6 infraspecific epithet
+  "(?!", .ts_author_particles, ")([a-z\ufb02_-]+)? ?", # 6 infraspecific epithet
   # 7 author: ']' placed first (literal), '-' last (literal); includes
   # [:alnum:] plus the combining diacritics used in author names
   "([] [().&;,\u2019'[:alnum:]\u0301 \u0300 \u0308 \u0306 \u030c ",
@@ -728,12 +728,12 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 )
 
 # Per-field validation regexes (parsenames lines 94-99)
-.tt_v1 <- "^[\u00d7xX]?$"
-.tt_v2 <- "^[A-Z][a-z\u00eb-]+$"
-.tt_v3 <- "^[\u00d7xX]?$"
-.tt_v4 <- "^[a-z\ufb02-][a-z\ufb02-]+$"
-.tt_v5 <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
-.tt_v6 <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
+.ts_v1 <- "^[\u00d7xX]?$"
+.ts_v2 <- "^[A-Z][a-z\u00eb-]+$"
+.ts_v3 <- "^[\u00d7xX]?$"
+.ts_v4 <- "^[a-z\ufb02-][a-z\ufb02-]+$"
+.ts_v5 <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
+.ts_v6 <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
 
 # Open-nomenclature qualifier tokens (not part of taxon-tools; taxastand
 # extension, opt-in via `strip_qualifiers`). Matches whole tokens only, via
@@ -743,7 +743,7 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 # Keppel & Tagliapietra (2016) <doi:10.1111/2041-210X.12594>; `s.l.`/`s.str.`
 # (sensu lato/stricto) are a separate, older circumscription convention (not
 # part of that ON review) included here as a taxastand extension.
-.tt_qualifier_re <- paste0(
+.ts_qualifier_re <- paste0(
   "(?<=\\s|^)(",
   "cf\\.?|",
   "aff\\.?|",
@@ -754,12 +754,12 @@ tt_matchnames <- function(query, ref, max_dist = 3,
   ")(?=\\s|$)"
 )
 
-# The letters with diacritics that tt_depunct() flattens: for each plain
+# The letters with diacritics that .ts_depunct() flattens: for each plain
 # letter, the accented letters that become it. Covers Latin-1, Latin
 # Extended-A and every other letter found in the standard forms of the 65,409
 # IPNI author names (2026-11), so author names compare without their accents.
-# A letter that is not here is deleted by tt_depunct(), not flattened.
-.tt_diacritic_letters <- c(
+# A letter that is not here is deleted by .ts_depunct(), not flattened.
+.ts_diacritic_letters <- c(
   a = paste0(
     "\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5\u0101\u0103\u0105\u01ce",
     "\u1ea7\u00c0\u00c1\u00c2\u00c3\u00c4\u00c5\u0100\u0102\u0104"
@@ -797,17 +797,17 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 )
 
 # Letters that become two letters (not a one-for-one swap)
-.tt_diacritic_ligatures <- c(
+.ts_diacritic_ligatures <- c(
   "\u00e6" = "ae", "\u00c6" = "ae", "\u0153" = "oe", "\u0152" = "oe",
   "\u00df" = "ss", "\u00fe" = "th", "\u00de" = "th",
   "\u0133" = "ij", "\u0132" = "ij"
 )
 
 # The one-for-one swaps as a pair of strings for chartr()
-.tt_diacritics <- list(
-  from = paste(.tt_diacritic_letters, collapse = ""),
+.ts_diacritics <- list(
+  from = paste(.ts_diacritic_letters, collapse = ""),
   to = paste(
-    strrep(names(.tt_diacritic_letters), nchar(.tt_diacritic_letters)),
+    strrep(names(.ts_diacritic_letters), nchar(.ts_diacritic_letters)),
     collapse = ""
   )
 )
@@ -820,16 +820,16 @@ tt_matchnames <- function(query, ref, max_dist = 3,
 #' @return Character vector, depunctuated and lower-cased.
 #' @keywords internal
 #' @noRd
-tt_depunct <- function(x) {
+.ts_depunct <- function(x) {
   # Diacritic flattening (precomposed Latin-1 / Latin Extended letters). Almost
   # all names are pure ASCII, so only run these passes on the (few) elements
   # that contain non-ASCII characters.
   nonascii <- which(nchar(x, type = "bytes") != nchar(x, type = "chars"))
   if (length(nonascii)) {
-    y <- chartr(.tt_diacritics$from, .tt_diacritics$to, x[nonascii])
-    for (i in seq_along(.tt_diacritic_ligatures)) {
+    y <- chartr(.ts_diacritics$from, .ts_diacritics$to, x[nonascii])
+    for (i in seq_along(.ts_diacritic_ligatures)) {
       y <- gsub(
-        names(.tt_diacritic_ligatures)[i], .tt_diacritic_ligatures[[i]], y,
+        names(.ts_diacritic_ligatures)[i], .ts_diacritic_ligatures[[i]], y,
         fixed = TRUE
       )
     }
@@ -860,13 +860,13 @@ tt_depunct <- function(x) {
 #' @return Data frame with the columns in `.ts_name_parts`.
 #' @keywords internal
 #' @noRd
-tt_parsenames <- function(names, strip_qualifiers = FALSE) {
+.ts_parsenames <- function(names, strip_qualifiers = FALSE) {
   name <- enc2utf8(names)
 
   # Optional taxastand extension: strip open-nomenclature qualifiers before
   # the whitespace clean-up below removes the double space left behind.
   if (isTRUE(strip_qualifiers)) {
-    name <- gsub(.tt_qualifier_re, "", name, perl = TRUE)
+    name <- gsub(.ts_qualifier_re, "", name, perl = TRUE)
   }
 
   # A slash separates people in an author string ("Smith/Jones"): make it a
@@ -890,7 +890,7 @@ tt_parsenames <- function(names, strip_qualifiers = FALSE) {
   # The big anchored parse regex (line 61); perl = TRUE to match gawk captures.
   # The seven capture groups are the parts of the name; a group that did not
   # take part in the match, or a name that did not match, gives "".
-  m <- regexpr(.tt_parse_re, name, perl = TRUE)
+  m <- regexpr(.ts_parse_re, name, perl = TRUE)
   start <- attr(m, "capture.start")
   len <- attr(m, "capture.length")
   parts <- lapply(seq_len(7L), function(i) {
@@ -906,7 +906,7 @@ tt_parsenames <- function(names, strip_qualifiers = FALSE) {
     x
   })
 
-  fail <- .tt_parse_failed(parts, name, matched)
+  fail <- .ts_parse_failed(parts, name, matched)
 
   # A failed name has all parts empty
   parsed <- lapply(parts, function(x) {
@@ -920,29 +920,29 @@ tt_parsenames <- function(names, strip_qualifiers = FALSE) {
 # Validation (test = 1; lines 87-101). A name fails if it did not match, any
 # field regex fails, or the depuncted re-made string differs from the input.
 # `parts` is a list of the seven fields as character vectors ("" if empty).
-.tt_parse_failed <- function(parts, name, matched) {
+.ts_parse_failed <- function(parts, name, matched) {
   remade <- do.call(paste, c(parts, sep = " "))
   remade <- gsub(" {2,}", " ", remade, perl = TRUE)
   remade <- gsub("(^ | $)", "", remade, perl = TRUE)
 
   depunct_eq <-
-    gsub("\u00d7", "x", tt_depunct(remade), fixed = TRUE) ==
-      gsub("\u00d7", "x", tt_depunct(name), fixed = TRUE)
+    gsub("\u00d7", "x", .ts_depunct(remade), fixed = TRUE) ==
+      gsub("\u00d7", "x", .ts_depunct(name), fixed = TRUE)
 
   # A particle alone ("Foo bar de") is not an author
   only_particles <- grepl(
-    paste0("^", .tt_particle_chain, "$"), parts[[7]],
+    paste0("^", .ts_particle_chain, "$"), parts[[7]],
     perl = TRUE
   )
 
   !matched |
     only_particles |
-    !grepl(.tt_v1, parts[[1]], perl = TRUE) |
-    !grepl(.tt_v2, parts[[2]], perl = TRUE) |
-    !grepl(.tt_v3, parts[[3]], perl = TRUE) |
-    !grepl(.tt_v4, parts[[4]], perl = TRUE) |
-    !grepl(.tt_v5, parts[[5]], perl = TRUE) |
-    !grepl(.tt_v6, parts[[6]], perl = TRUE) |
+    !grepl(.ts_v1, parts[[1]], perl = TRUE) |
+    !grepl(.ts_v2, parts[[2]], perl = TRUE) |
+    !grepl(.ts_v3, parts[[3]], perl = TRUE) |
+    !grepl(.ts_v4, parts[[4]], perl = TRUE) |
+    !grepl(.ts_v5, parts[[5]], perl = TRUE) |
+    !grepl(.ts_v6, parts[[6]], perl = TRUE) |
     !depunct_eq
 }
 
@@ -1028,9 +1028,9 @@ print.ts_reference <- function(x, ...) {
 #   loaded                genus keys already in the pool
 #   row                   position of each pool record in the reference
 #   genus_key             genus key of each pool record
-#   code, genus, fields,  as returned by .tt_record_keys(), concatenated over
+#   code, genus, fields,  as returned by .ts_record_keys(), concatenated over
 #   no_auth, auct         the batches
-#   batches               one .tt_record_keys() object per batch, whose lazy
+#   batches               one .ts_record_keys() object per batch, whose lazy
 #                         key(method) fills `keys` (the pool-wide key vectors,
 #                         extended batch by batch as they are asked for)
 .ts_new_reference <- function(
@@ -1038,7 +1038,7 @@ print.ts_reference <- function(x, ...) {
   taxonomy = NULL
 ) {
   genus_key <- .ts_raw_genus_key(names)
-  empty <- .tt_record_keys(.ts_empty_parsed_df())
+  empty <- .ts_record_keys(.ts_empty_parsed_df())  # nolint: object_usage_linter.
   state <- new.env(parent = emptyenv())
   state$loaded <- character()
   state$row <- integer()
@@ -1091,7 +1091,7 @@ print.ts_reference <- function(x, ...) {
   # back to their position in the reference. The ID encodes that position.
   rows <- rows[match(parsed$name, ref$names[rows])]
   parsed$id <- sprintf("ref-%d", rows)
-  batch <- .tt_record_keys(parsed)
+  batch <- .ts_record_keys(parsed)  # nolint: object_usage_linter.
   st$loaded <- c(st$loaded, cold)
   st$row <- c(st$row, rows)
   st$genus_key <- c(st$genus_key, ref$genus_key[rows])
@@ -2568,7 +2568,7 @@ ts_match_names <- function(
   list(parsed = parsed, query = query, replacement = replacement)
 }
 
-# Run the matching engine (one row per match; see .tt_assemble() for the
+# Run the matching engine (one row per match; see .ts_assemble() for the
 # columns) and add back in the original search terms (query and reference)
 .ts_run_matching <- function(query_parsed_df, variants, query, ref, ref_prep,
                              max_dist, match_canon, max_dist_genus,
@@ -2577,7 +2577,7 @@ ts_match_names <- function(
   if (!is.null(variants)) {
     parsed_all <- rbind(query_parsed_df, variants$parsed)
   }
-  results <- tt_matchnames(
+  results <- .ts_matchnames(  # nolint: object_usage_linter.
     query = parsed_all,
     ref = ref_prep$parsed,
     ref_keys = ref_prep$keys,
@@ -2790,7 +2790,7 @@ ts_match_names <- function(
 .ts_autonym_key <- function(genus, epithet) {
   genus[is.na(genus)] <- ""
   epithet[is.na(epithet)] <- ""
-  paste0(tt_depunct(genus), .tt_orthfold(tt_depunct(epithet)))
+  paste0(.ts_depunct(genus), .ts_orthfold(.ts_depunct(epithet)))  # nolint: object_usage_linter.
 }
 
 # Keys (see .ts_autonym_key()) of the genus and species of the autonyms in the
@@ -2809,7 +2809,7 @@ ts_match_names <- function(
   infra[is.na(infra)] <- ""
   epithet[is.na(epithet)] <- ""
   same <- nzchar(infra) &
-    .tt_orthfold(tt_depunct(epithet)) == .tt_orthfold(tt_depunct(infra))
+    .ts_orthfold(.ts_depunct(epithet)) == .ts_orthfold(.ts_depunct(infra))  # nolint: object_usage_linter.
   unique(.ts_autonym_key(genus[same], epithet[same]))
 }
 
@@ -2866,7 +2866,7 @@ ts_match_names <- function(
     # label the reference rows as the character path does ("ref-<row>")
     reference$id <- sprintf("ref-%d", seq_len(nrow(reference)))
     keep_keys <- .ts_genus_keep_keys(
-      query_parsed_df, tt_depunct(reference$genus_name), max_dist_genus
+      query_parsed_df, .ts_depunct(reference$genus_name), max_dist_genus  # nolint: object_usage_linter.
     )
     parsed <- .ts_filter_parsed_reference(reference, keep_keys)
     return(list(
@@ -3024,7 +3024,7 @@ ts_parse_names <- function(
   taxa_tbl <- ts_make_name_df(taxa)
 
   # Parse names
-  parsed_names <- tt_parsenames(taxa_tbl$name, strip_qualifiers)
+  parsed_names <- .ts_parsenames(taxa_tbl$name, strip_qualifiers)  # nolint: object_usage_linter.
   parsed_names$id <- taxa_tbl$id
   parsed_names$fail <- rowSums(!is.na(parsed_names[, .ts_name_parts])) == 0
   parsed_names <- .ts_drop_unparsed(
@@ -4220,7 +4220,7 @@ subset_rank_columns <- function() {
 #'
 #' @param taxa Character vector; taxon names to be parsed by
 #' \code{\link{ts_parse_names}()} (via the internal pure-R parsing engine,
-#' `tt_parsenames()`). Missing values not allowed. Must all be unique.
+#' `.ts_parsenames()`). Missing values not allowed. Must all be unique.
 #'
 #' @return Dataframe with two columns: `id` and `name`
 #' @keywords internal
