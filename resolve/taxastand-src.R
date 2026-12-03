@@ -1598,7 +1598,7 @@ hierarchy_columns <- function() {
 #'   read).
 #' @export
 #' @examples
-#' # Read a reference from a file (no download)
+#' # Read a reference from a file, with no download
 #' f <- tempfile(fileext = ".csv")
 #' write.csv(
 #'   data.frame(
@@ -1614,13 +1614,12 @@ hierarchy_columns <- function() {
 #' ts_load_ref(file = f, version = "example")
 #'
 #' @examplesIf interactive()
-#' # Download a named source (needs internet) and keep only one family. The
+#' # Download a named source, which needs internet, and keep only one family. The
 #' # file goes to a temporary folder unless you give `cache_dir`, where it is
 #' # kept so it is not downloaded again next time.
 #' ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
 #'
-#' # A direct link (HTTPS) to a file works too:
-#' # ts_load_ref(url = "https://example.org/taxonomy.zip")
+#' # A direct HTTPS link to a file works too, with the `url` argument
 ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
                         cache_dir = NULL, taxon = NULL, rank = NULL,
                         col_map = NULL,

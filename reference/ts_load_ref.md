@@ -173,7 +173,7 @@ it.
 ## Examples
 
 ``` r
-# Read a reference from a file (no download)
+# Read a reference from a file, with no download
 f <- tempfile(fileext = ".csv")
 write.csv(
   data.frame(
@@ -187,18 +187,17 @@ write.csv(
   row.names = FALSE
 )
 ts_load_ref(file = f, version = "example")
-#> Loaded 2 names from /tmp/RtmpXi7BD6/file1be03acc91c3.csv (version example).
+#> Loaded 2 names from /tmp/RtmpeM9GZ0/file1bcd44bfe1ea.csv (version example).
 #>   taxonID acceptedNameUsageID taxonomicStatus               scientificName
 #> 1       1                   1        accepted        Polypodium vulgare L.
 #> 2       2                   1         synonym Polypodium rotundatum Willd.
 
 if (FALSE) { # interactive()
-# Download a named source (needs internet) and keep only one family. The
+# Download a named source, which needs internet, and keep only one family. The
 # file goes to a temporary folder unless you give `cache_dir`, where it is
 # kept so it is not downloaded again next time.
 ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
 
-# A direct link (HTTPS) to a file works too:
-# ts_load_ref(url = "https://example.org/taxonomy.zip")
+# A direct HTTPS link to a file works too, with the `url` argument
 }
 ```
