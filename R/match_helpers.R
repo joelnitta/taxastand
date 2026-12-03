@@ -80,7 +80,7 @@
   i <- grep("ae|oe|y|ph|rh|th|ii", tolower(paste(f$s, f$ssp)), perl = TRUE)
   if (method == "orthvar") {
     out[i] <- paste0(
-      .ts_depunct(paste0(f$xg, f$g, f$xs))[i],
+      .ts_depunct(paste0(f$xg, f$g, f$xs))[i],  # nolint: object_usage_linter.
       .ts_orthfold(.ts_depunct(f$s[i])),
       .ts_depunct(f$st[i]),
       .ts_orthfold(.ts_depunct(f$ssp[i])),
@@ -88,7 +88,7 @@
     )
   } else {
     out[i] <- paste0(
-      .ts_depunct(f$g[i]),
+      .ts_depunct(f$g[i]),  # nolint: object_usage_linter.
       .ts_orthfold(.ts_depunct(f$s[i])),
       .ts_orthfold(.ts_depunct(f$ssp[i]))
     )
@@ -114,7 +114,7 @@
   derive <- function(new_in) {
     out <- key("punct")
     chg <- new_in != punct_in
-    out[chg] <- .ts_depunct(new_in[chg])
+    out[chg] <- .ts_depunct(new_in[chg])  # nolint: object_usage_linter.
     out
   }
 
@@ -124,7 +124,7 @@
     }
     val <- switch(method,
       exact = exact,
-      punct = .ts_depunct(punct_in),
+      punct = .ts_depunct(punct_in),  # nolint: object_usage_linter.
       canon = .ts_depunct(paste0(f$g, f$s, f$ssp)),
       irank = derive(paste0(f$xg, f$g, f$xs, f$s, f$ssp, a)),
       basio = derive(paste0(namex, sub("^\\([^)]+\\)", "", a))),
@@ -505,7 +505,7 @@
 # type "fuzzy_genus".
 .ts_stage_genusfuzzy <- function(m, idx) {
   ref_genera <- unique(m$B$genus)
-  ref_genera_key <- .ts_depunct(ref_genera)
+  ref_genera_key <- .ts_depunct(ref_genera)  # nolint: object_usage_linter.
   keys <- list(
     canon = list(q = m$A$key("canon"), r = m$B$key("canon")),
     whole = list(q = m$A$key("punct"), r = m$B$key("punct"))
@@ -514,7 +514,7 @@
   for (qi in idx) {
     qg <- m$A$genus[qi]
     if (is.null(near[[qg]])) {
-      d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))
+      d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))  # nolint: object_usage_linter.
       near[[qg]] <- ref_genera[!is.na(d) & d <= m$max_dist_genus]
     }
     rows <- unique(unlist(.ts_genus_rows(m)[near[[qg]]], use.names = FALSE))

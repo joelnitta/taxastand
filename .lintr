@@ -10,17 +10,4 @@ linters: lintr::linters_with_defaults(
     # leaving them long.
     line_length_linter = NULL
   )
-exclusions: list(
-    # object_usage_linter cannot see dot-prefixed internal functions that are
-    # defined in another file (e.g. .ts_depunct() in parse_helpers.R), so it
-    # reports them as undefined. Only that linter is skipped, in the files
-    # that call such functions across files.
-    "R/genus_filter.R" = list(object_usage_linter = Inf),
-    "R/match_helpers.R" = list(object_usage_linter = Inf),
-    "R/prepared_reference.R" = list(object_usage_linter = Inf),
-    "R/ts_match_names.R" = list(object_usage_linter = Inf),
-    "R/ts_parse_names.R" = list(object_usage_linter = Inf),
-    "data-raw/benchmark-vs-taxify.R" = list(object_usage_linter = Inf),
-    "tests/testthat/helper-records.R" = list(object_usage_linter = Inf)
-  )
 encoding: "UTF-8"
