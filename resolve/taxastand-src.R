@@ -7,9 +7,9 @@
 # building is a large speed-up when the reference is much bigger than the set
 # of query genera.
 #
-# Genera are compared in normalized form (.ts_depunct(): lower-cased, punctuation
-# and diacritics removed), which is how the matcher's keys compare them, so the
-# filter keeps everything that could match under those keys.
+# Genera are compared in normalized form (.ts_depunct(): lower-cased,
+# punctuation and diacritics removed), which is how the matcher's keys compare
+# them, so the filter keeps everything that could match under those keys.
 
 # Normalized genus keys to keep, given the parsed query. This is the single
 # place to extend the set of genera considered. Query genera that are not in
@@ -18,7 +18,9 @@
 .ts_genus_keep_keys <- function(query_parsed_df, ref_genus_keys = NULL,
                                 max_dist_genus = 0) {
   genera <- query_parsed_df$genus_name
-  keys <- unique(.ts_depunct(genera[!is.na(genera)]))  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  keys <- unique(.ts_depunct(genera[!is.na(genera)]))
+  # nolint end
   if (max_dist_genus > 0 && length(ref_genus_keys)) {
     ref_genus_keys <- unique(ref_genus_keys)
     missing <- setdiff(keys, ref_genus_keys)
@@ -34,7 +36,9 @@
 # Cheap genus key from a raw (unparsed) name: its first word, ignoring a
 # leading hybrid sign, normalized with .ts_depunct().
 .ts_raw_genus_key <- function(x) {
-  .ts_depunct(sub(  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  .ts_depunct(sub(
+  # nolint end
     "^[[:space:]]*(?:\u00d7[[:space:]]*|x[[:space:]]+)?([^[:space:]]*).*$",
     "\\1", x,
     perl = TRUE
@@ -43,7 +47,9 @@
 
 # Subset a parsed reference data frame to those that could match a query genus
 .ts_filter_parsed_reference <- function(ref_parsed_df, keep_keys) {
-  ref_parsed_df[.ts_depunct(ref_parsed_df$genus_name) %in% keep_keys, ]  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  ref_parsed_df[.ts_depunct(ref_parsed_df$genus_name) %in% keep_keys, ]
+  # nolint end
 }
 
 # Zero-row parsed-names data frame (same columns as ts_parse_names() output),
@@ -135,8 +141,8 @@
 }
 
 # The orthographic-variant keys of the records whose epithets contain a letter
-# group that .ts_fold_orthography() changes; all other records have the same key as
-# `out`, their punct / canon key
+# group that .ts_fold_orthography() changes; all other records have the same
+# key as `out`, their punct / canon key
 .ts_orth_key <- function(out, f, method) {
   i <- grep(
     "ae|oe|y|ph|rh|th|ii", tolower(paste(f$epithet, f$infra_epithet)),
@@ -144,7 +150,9 @@
   )
   if (method == "orthvar") {
     out[i] <- paste0(
-      .ts_depunct(paste0(f$genus_sign, f$genus, f$species_sign))[i],  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      .ts_depunct(paste0(f$genus_sign, f$genus, f$species_sign))[i],
+      # nolint end
       .ts_fold_orthography(.ts_depunct(f$epithet[i])),
       .ts_depunct(f$rank[i]),
       .ts_fold_orthography(.ts_depunct(f$infra_epithet[i])),
@@ -152,7 +160,9 @@
     )
   } else {
     out[i] <- paste0(
-      .ts_depunct(f$genus[i]),  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      .ts_depunct(f$genus[i]),
+      # nolint end
       .ts_fold_orthography(.ts_depunct(f$epithet[i])),
       .ts_fold_orthography(.ts_depunct(f$infra_epithet[i]))
     )
@@ -184,7 +194,9 @@
   derive <- function(new_in) {
     out <- key("punct")
     chg <- new_in != punct_in
-    out[chg] <- .ts_depunct(new_in[chg])  # nolint: object_usage_linter.
+    # nolint start: object_usage_linter.
+    out[chg] <- .ts_depunct(new_in[chg])
+    # nolint end
     out
   }
 
@@ -194,7 +206,9 @@
     }
     val <- switch(method,
       exact = exact,
-      punct = .ts_depunct(punct_in),  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      punct = .ts_depunct(punct_in),
+      # nolint end
       canon = .ts_depunct(paste0(f$genus, f$epithet, f$infra_epithet)),
       rank = derive(paste0(
         f$genus_sign, f$genus, f$species_sign, f$epithet, f$infra_epithet,
@@ -207,7 +221,9 @@
       ex_validating = derive(
         paste0(name_only, sub("^(\\([^)]+\\) ?)?(.* )?[eE]x ", "\\1", author))
       ),
-      ex_first = derive(paste0(name_only, sub(" ([eE]x|[iI]n) .*$", "", author))),
+      ex_first = derive(
+        paste0(name_only, sub(" ([eE]x|[iI]n) .*$", "", author))
+      ),
       # gsub(), not sub(): a name can have both a basionym author and an
       # "ex"/"in" citation, and both must go
       basionym_in_ex = derive(
@@ -295,7 +311,8 @@
 #'   several fuzzy hits gets several rows; an unmatched query gets one row with
 #'   `match_type` "no_match"), with the 19 columns documented in
 #'   `ts_match_names()` (`id_query`, `id_ref`, `match_type`, `dist` (integer
-#'   edit distance of fuzzy hits, else `NA`), `match_side`, then the seven parsed name fields
+#'   edit distance of fuzzy hits, else `NA`), `match_side`, then the seven
+#'   parsed name fields
 #'   suffixed `_query` and `_ref`). Empty values are `NA`.
 #' @keywords internal
 #' @importFrom stats setNames
@@ -377,7 +394,8 @@
 # `res_type`, `res_side` (which name had the element the rule ignored: "query",
 # "reference", "both", or NA), `res_dist` (list of fuzzy distances) and
 # `pending` (queries not yet matched).
-.ts_new_match <- function(query, ref, max_dist, max_dist_genus, transpositions) {
+.ts_new_match <- function(query, ref, max_dist, max_dist_genus,
+                          transpositions) {
   m <- new.env(parent = emptyenv())
   m$query <- query
   m$ref <- ref
@@ -409,8 +427,8 @@
   groups[match(qkeys, u)]
 }
 
-# Accept matches (not to the query itself) for queries `idx`; `ref_ids` is a list of
-# candidate ref IDs per query (see .ts_lookup())
+# Accept matches (not to the query itself) for queries `idx`; `ref_ids` is a
+# list of candidate ref IDs per query (see .ts_lookup())
 .ts_accept <- function(m, idx, ref_ids, type, side = NA_character_) {
   ref_ids <- Map(
     function(ids, self) unique(ids[ids != self]), ref_ids,
@@ -539,7 +557,9 @@
       type <- "canonical"
     } else {
       if (is.null(orth)) {
-        orth <- list(q = m$query$key("canon_orthvar"), r = m$ref$key("canon_orthvar"))
+        orth <- list(
+          q = m$query$key("canon_orthvar"), r = m$ref$key("canon_orthvar")
+        )
       }
       same <- !is.na(orth$r[rows]) & orth$r[rows] == orth$q[qi]
       if (any(same)) {
@@ -584,7 +604,9 @@
 # type "fuzzy_genus".
 .ts_stage_fuzzy_genus <- function(m, idx) {
   ref_genera <- unique(m$ref$genus)
-  ref_genera_key <- .ts_depunct(ref_genera)  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  ref_genera_key <- .ts_depunct(ref_genera)
+  # nolint end
   keys <- list(
     canon = list(q = m$query$key("canon"), r = m$ref$key("canon")),
     whole = list(q = m$query$key("punct"), r = m$ref$key("punct"))
@@ -593,7 +615,9 @@
   for (qi in idx) {
     qg <- m$query$genus[qi]
     if (is.null(near[[qg]])) {
-      d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))
+      # nolint end
       near[[qg]] <- ref_genera[!is.na(d) & d <= m$max_dist_genus]
     }
     rows <- unique(unlist(.ts_genus_rows(m)[near[[qg]]], use.names = FALSE))
@@ -712,7 +736,9 @@
   ),
   collapse = "|"
 )
-.ts_particle_chain <- paste0("(?:", .ts_particles, ")(?: (?:", .ts_particles, "))*")
+.ts_particle_chain <- paste0(
+  "(?:", .ts_particles, ")(?: (?:", .ts_particles, "))*"
+)
 .ts_author_particles <- paste0(
   "(?:", .ts_particle_chain, "(?: (?:[[:upper:]]|\\()|(?=[[:upper:]])|$)",
   "|d['\u2019]|d (?=[[:upper:]])|(?:auctt?|hort)\\.)"
@@ -903,7 +929,9 @@
   start <- attr(m, "capture.start")
   len <- attr(m, "capture.length")
   parts <- lapply(seq_len(7L), function(i) {
-    ifelse(start[, i] < 1L, "", substr(name, start[, i], start[, i] + len[, i] - 1L))
+    ifelse(
+      start[, i] < 1L, "", substr(name, start[, i], start[, i] + len[, i] - 1L)
+    )
   })
   matched <- m > 0L
 
@@ -1047,7 +1075,9 @@ print.ts_reference <- function(x, ...) {
   taxonomy = NULL
 ) {
   genus_key <- .ts_raw_genus_key(names)
-  empty <- .ts_record_keys(.ts_empty_parsed_df())  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  empty <- .ts_record_keys(.ts_empty_parsed_df())
+  # nolint end
   state <- new.env(parent = emptyenv())
   state$loaded <- character()
   state$row <- integer()
@@ -1100,7 +1130,9 @@ print.ts_reference <- function(x, ...) {
   # back to their position in the reference. The ID encodes that position.
   rows <- rows[match(parsed$name, ref$names[rows])]
   parsed$id <- sprintf("ref-%d", rows)
-  batch <- .ts_record_keys(parsed)  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  batch <- .ts_record_keys(parsed)
+  # nolint end
   st$loaded <- c(st$loaded, cold)
   st$row <- c(st$row, rows)
   st$genus_key <- c(st$genus_key, ref$genus_key[rows])
@@ -1286,7 +1318,8 @@ ts_clear_ref_cache <- function(cache_dir = NULL, older_than = NULL,
 #'    (see `drop_ranks`).
 #' 4. Keeps the required columns, `taxonRank` and the columns that give the
 #'    hierarchy (higher ranks such as `family`, and `parentNameUsageID`), and
-#'    drops the rest, except for any columns named in `keep_cols`. This lets \code{\link{ts_subset_ref}()} be used after
+#'    drops the rest, except for any columns named in `keep_cols`. This lets
+#'    \code{\link{ts_subset_ref}()} be used after
 #'    `ts_format_ref()` for most tables (see its documentation for the
 #'    exception).
 #' 5. Tidies values: `taxonomicStatus` is lower-cased and trimmed, empty
@@ -1335,7 +1368,8 @@ ts_clear_ref_cache <- function(cache_dir = NULL, older_than = NULL,
 #'   `taxonomicStatus` and `scientificName` (and `taxonRank`, if `ref` had it),
 #'   plus any columns for the hierarchy of the names that `ref` had: higher
 #'   ranks such as `family` and `parentNameUsageID`, and any columns named in
-#'   `keep_cols`. Other columns are dropped. It has the `ts_source` attribute if `source` was given.
+#'   `keep_cols`. Other columns are dropped. It has the `ts_source` attribute if
+#'   `source` was given.
 #' @export
 #' @examples
 #' # A table with its own column names, and the author in a separate column
@@ -1533,7 +1567,8 @@ hierarchy_columns <- function() {
 #' a Parquet file (which needs the nanoparquet or the duckdb package; `"itis"`,
 #' `"col"`, `"gbif"`, `"ncbi"`, `"ott"`, `"fb"` and `"slb"` are Parquet files
 #' of the [taxadb](https://docs.ropensci.org/taxadb/) snapshots).
-#' Those seven sources are downloaded from data.source.coop, a site that taxastand
+#' Those seven sources are downloaded from data.source.coop, a site that
+#' taxastand
 #' does not control; if it is down, `"wfo"`, `"ppg"`, `url` and `file` still
 #' work (a Parquet file can be downloaded by hand and given as `file`).
 #' The NCBI Taxonomy (`"ncbi"`) is filtered: only scientific names and their
@@ -1623,7 +1658,8 @@ hierarchy_columns <- function() {
 #' ts_load_ref(file = f, version = "example")
 #'
 #' @examplesIf interactive()
-#' # Download a named source, which needs internet, and keep only one family. The
+#' # Download a named source, which needs internet, and keep only one family.
+#' The
 #' # file goes to a temporary folder unless you give `cache_dir`, where it is
 #' # kept so it is not downloaded again next time.
 #' ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
@@ -1750,7 +1786,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   tryCatch(
     .ts_cached_download(
       url, cache_dir, refresh,
-      advice = if (from_taxadb) "" else "\nCheck your internet connection and the URL."
+      advice = if (from_taxadb) "" else .ts_url_advice
     ),
     error = function(e) {
       if (from_taxadb) {
@@ -1819,9 +1855,12 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   sprintf("%04x%04x", h %/% 65536, h %% 65536)
 }
 
+# What to tell the user when a download fails
+.ts_url_advice <- "\nCheck your internet connection and the URL."
+
 # Download `url` into the cache (unless it is already there); return the path
 .ts_cached_download <- function(url, cache_dir, refresh,
-                                advice = "\nCheck your internet connection and the URL.") {
+                                advice = .ts_url_advice) {
   dir <- .ts_cache_dir(cache_dir)
   name <- basename(sub("[?#].*$", "", url))
   if (!nzchar(name)) name <- "download"
@@ -2143,7 +2182,8 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 #' the original author, and taxastand does not try to match it. The words
 #' `auct.`, `sensu` and `non` (and the names after them) are read as part of the
 #' author, so such a query only matches a reference name that has the same
-#' text (or is within `max_dist`, for a fuzzy match); otherwise it is `no_match`. If you want to match the name
+#' text (or is within `max_dist`, for a fuzzy match); otherwise it is
+#' `no_match`. If you want to match the name
 #' anyway, remove these elements from the query first, or give the match with
 #' `manual_match`. A reference may contain misapplied names (for example, rows
 #' with `taxonomicStatus` "misapplied" in WFO); `ts_resolve_names()` treats them
@@ -2586,7 +2626,9 @@ ts_match_names <- function(
   if (!is.null(variants)) {
     parsed_all <- rbind(query_parsed_df, variants$parsed)
   }
-  results <- .ts_match_parsed(  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  results <- .ts_match_parsed(
+  # nolint end
     query = parsed_all,
     ref = ref_prep$parsed,
     ref_keys = ref_prep$keys,
@@ -2799,7 +2841,9 @@ ts_match_names <- function(
 .ts_autonym_key <- function(genus, epithet) {
   genus[is.na(genus)] <- ""
   epithet[is.na(epithet)] <- ""
-  paste0(.ts_depunct(genus), .ts_fold_orthography(.ts_depunct(epithet)))  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  paste0(.ts_depunct(genus), .ts_fold_orthography(.ts_depunct(epithet)))
+  # nolint end
 }
 
 # Keys (see .ts_autonym_key()) of the genus and species of the autonyms in the
@@ -2817,8 +2861,11 @@ ts_match_names <- function(
   }
   infra[is.na(infra)] <- ""
   epithet[is.na(epithet)] <- ""
-  same <- nzchar(infra) &
-    .ts_fold_orthography(.ts_depunct(epithet)) == .ts_fold_orthography(.ts_depunct(infra))  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  epithet_key <- .ts_fold_orthography(.ts_depunct(epithet))
+  infra_key <- .ts_fold_orthography(.ts_depunct(infra))
+  # nolint end
+  same <- nzchar(infra) & epithet_key == infra_key
   unique(.ts_autonym_key(genus[same], epithet[same]))
 }
 
@@ -2875,7 +2922,9 @@ ts_match_names <- function(
     # label the reference rows as the character path does ("ref-<row>")
     reference$id <- sprintf("ref-%d", seq_len(nrow(reference)))
     keep_keys <- .ts_genus_keep_keys(
-      query_parsed_df, .ts_depunct(reference$genus_name), max_dist_genus  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      query_parsed_df, .ts_depunct(reference$genus_name), max_dist_genus
+      # nolint end
     )
     parsed <- .ts_filter_parsed_reference(reference, keep_keys)
     return(list(
@@ -2970,7 +3019,8 @@ ts_match_names <- function(
 #' prior behavior.
 #' @param exclude_placeholders Logical; if `TRUE` (default), names that are
 #' placeholders for an identification that stopped above species rank (`sp.`,
-#' `spp.`, `indet.`, `stet.`, `inc.`, and the long forms of `indet.` and `stet.`; see References) are
+#' `spp.`, `indet.`, `stet.`, `inc.`, and the long forms of `indet.` and
+#' `stet.`; see References) are
 #' excluded from the results with a warning, like names that cannot be parsed.
 #' Otherwise `"Genus sp."` would be parsed as if `"sp"` were a real specific
 #' epithet and could then be fuzzy-matched to unrelated species.
@@ -3033,7 +3083,9 @@ ts_parse_names <- function(
   taxa_tbl <- ts_make_name_df(taxa)
 
   # Parse names
-  parsed_names <- .ts_parse_name_strings(taxa_tbl$name, strip_qualifiers)  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  parsed_names <- .ts_parse_name_strings(taxa_tbl$name, strip_qualifiers)
+  # nolint end
   parsed_names$id <- taxa_tbl$id
   parsed_names$fail <- rowSums(!is.na(parsed_names[, .ts_name_parts])) == 0
   parsed_names <- .ts_drop_unparsed(
@@ -3779,7 +3831,7 @@ print.ts_ref_sources <- function(x, ...) {
     name = name,
     description = paste0(
       description, " (via taxadb",
-      if (!is.null(drop_status)) "; names that are not scientific names removed",
+      if (!is.null(drop_status)) "; non-scientific names removed",
       ")"
     ),
     drop_status = drop_status,
@@ -3813,7 +3865,10 @@ print.ts_ref_sources <- function(x, ...) {
   }
   xml <- tryCatch(
     .ts_fetch_text(
-      "https://data.source.coop/cboettig?list-type=2&prefix=taxadb/&delimiter=/",
+      paste0(
+        "https://data.source.coop/cboettig",
+        "?list-type=2&prefix=taxadb/&delimiter=/"
+      ),
       advice = ""
     ),
     error = function(e) {
@@ -4027,7 +4082,10 @@ print.ts_ref_sources <- function(x, ...) {
 # Read the text at a URL (for small files, such as JSON)
 .ts_fetch_text <- function(link, advice = "\nCheck your internet connection.") {
   fail <- function(e) {
-    stop("Could not get ", link, ": ", conditionMessage(e), advice, call. = FALSE)
+    stop(
+      "Could not get ", link, ": ", conditionMessage(e), advice,
+      call. = FALSE
+    )
   }
   tryCatch(
     {

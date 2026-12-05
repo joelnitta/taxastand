@@ -101,7 +101,7 @@ ts_show_ref_sources()
 #>   More: https://www.gbif.org/
 #> 
 #> ncbi: NCBI Taxonomy
-#>   Organisms in the sequence databases (via taxadb; names that are not scientific names removed)
+#>   Organisms in the sequence databases (via taxadb; non-scientific names removed)
 #>   License: CC0 1.0
 #>   Cite: NCBI Taxonomy, https://www.ncbi.nlm.nih.gov/taxonomy Accessed through taxadb: Norman, K.E.A., Chamberlain, S. & Boettiger, C. (2020) taxadb: A high-performance local taxonomic database interface. Methods in Ecology and Evolution 11: 1153-1159. https://doi.org/10.1111/2041-210X.13440
 #>   More: https://www.ncbi.nlm.nih.gov/taxonomy

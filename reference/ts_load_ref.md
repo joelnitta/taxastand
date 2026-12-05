@@ -187,13 +187,14 @@ write.csv(
   row.names = FALSE
 )
 ts_load_ref(file = f, version = "example")
-#> Loaded 2 names from /tmp/RtmpLhj7fq/file1b9534791046.csv (version example).
+#> Loaded 2 names from /tmp/Rtmp2JWoi6/file1baa50cf534f.csv (version example).
 #>   taxonID acceptedNameUsageID taxonomicStatus               scientificName
 #> 1       1                   1        accepted        Polypodium vulgare L.
 #> 2       2                   1         synonym Polypodium rotundatum Willd.
 
 if (FALSE) { # interactive()
-# Download a named source, which needs internet, and keep only one family. The
+# Download a named source, which needs internet, and keep only one family.
+The
 # file goes to a temporary folder unless you give `cache_dir`, where it is
 # kept so it is not downloaded again next time.
 ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
