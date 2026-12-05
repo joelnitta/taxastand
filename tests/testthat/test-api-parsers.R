@@ -74,7 +74,7 @@ test_that("taxadb listing and manifests are read from real responses", {
     "/22.12/manifest.csv" = "taxadb-manifest-22.12.csv"
   ))
   manifests <- .ts_taxadb_manifests(refresh = TRUE)
-  expect_identical(names(manifests), c("2026", "22.12")) # newest first
+  expect_named(manifests, c("2026", "22.12")) # newest first
   expect_true(all(c("provider", "schema", "parts") %in% colnames(manifests[[1]])))
   # 22.12 is split into many files, so only the single-file snapshot is offered
   expect_identical(.ts_versions_taxadb("col"), "2026")
@@ -115,7 +115,7 @@ test_that("live: taxadb snapshots can still be read from data.source.coop", {
   manifests <- .ts_taxadb_manifests(refresh = TRUE)
   withr::defer(.ts_state$taxadb_manifests <- NULL)
   expect_gte(length(manifests), 1L)
-  expect_true(length(.ts_versions_taxadb("itis")) >= 1L)
+  expect_gt(length(.ts_versions_taxadb("itis")), 0L)
 })
 
 test_that("live: the latest version of every named source has a file to download", {

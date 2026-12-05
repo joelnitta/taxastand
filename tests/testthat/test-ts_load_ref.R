@@ -697,7 +697,7 @@ test_that("taxadb: when every manifest fails, says how many and why", {
   .ts_state$taxadb_manifests <- NULL
   local_mocked_bindings(
     .ts_fetch_text = function(link, ...) {
-      if (grepl("list-type", link)) {
+      if (grepl("list-type", link, fixed = TRUE)) {
         return(paste0(
           "<Prefix>taxadb/2026/</Prefix><Prefix>taxadb/2025/</Prefix>"
         ))
@@ -712,7 +712,7 @@ test_that("taxadb: when every manifest fails, says how many and why", {
   # a manifest that downloads but is not a manifest
   local_mocked_bindings(
     .ts_fetch_text = function(link, ...) {
-      if (grepl("list-type", link)) return("<Prefix>taxadb/2026/</Prefix>")
+      if (grepl("list-type", link, fixed = TRUE)) return("<Prefix>taxadb/2026/</Prefix>")
       "a,b\n1,2"
     }
   )
@@ -802,14 +802,14 @@ test_that("ncbi: names that are not scientific names are removed", {
   )
   # only the NCBI source is filtered, and a file never is
   srcs <- .ts_sources()
-  expect_identical(
-    names(Filter(function(s) !is.null(s$drop_status), srcs)), "ncbi"
-  )
+  expect_named(Filter(function(s) !is.null(s$drop_status), srcs), "ncbi")
   expect_identical(nrow(ts_load_ref(file = f)), 7L)
 })
 
 test_that(".ts_drop_status keeps everything when there is nothing to drop", {
-  x <- data.frame(taxonomicStatus = c("accepted", "authority"))
+  x <- data.frame(
+    taxonomicStatus = c("accepted", "authority"), stringsAsFactors = FALSE
+  )
   expect_identical(.ts_drop_status(x, NULL), x)
   expect_identical(.ts_drop_status(x[0, , drop = FALSE], "authority"), x[0, , drop = FALSE])
   expect_identical(.ts_drop_status(data.frame(a = 1), "authority"), data.frame(a = 1))

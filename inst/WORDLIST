@@ -15,8 +15,10 @@ depunctuated
 Desv
 Didymoglossum
 dplyr
+Dryopteris
 duckdb
 dwctaxon
+et
 Fée
 fs
 GBIF
@@ -25,9 +27,11 @@ Guss
 HTTPS
 Hymenophyllaceae
 Hymenophyllum
+incerta
 infraspecies
 infraspecific
 Infraspecific
+IPNI
 ITIS
 Iwats
 Iwatsuki
@@ -43,6 +47,7 @@ mis
 nanoparquet
 nomenclatural
 ORCID
+parsers
 perenne
 pkgdown
 PPG
@@ -79,3 +84,4 @@ Willd
 wilsonii
 WorldFlora
 WorldFlora's
+Zenodo

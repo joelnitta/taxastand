@@ -326,7 +326,7 @@ test_that(".ts_match_parsed: 'A ex B' matches 'B', the author who published it",
   expect_identical(res$match_side, "query")
   # an author that merely contains the letters "ex" is not changed
   res <- match_rec("q1||Foo||bar|||Alex", "r1||Foo||bar|||Al")
-  expect_false(any(grepl("ex_validating", res$match_type)))
+  expect_false(any(grepl("ex_validating", res$match_type, fixed = TRUE)))
 })
 
 test_that(".ts_match_parsed: both names with an ex author and the same published author", {
@@ -346,7 +346,7 @@ test_that(".ts_match_parsed: both names with an ex author and the same published
   res <- match_rec(
     "q1||Foo||bar|||Hook. ex Smith", "r1||Foo||bar|||Hook. ex Jones"
   )
-  expect_false(any(grepl("ex_validating", res$match_type)))
+  expect_false(any(grepl("ex_validating", res$match_type, fixed = TRUE)))
 })
 
 test_that(".ts_match_parsed: 'A ex B' prefers 'B' to 'A' when both are in the reference", {
@@ -389,7 +389,9 @@ test_that("the matcher requires a data frame with the parsed-name columns", {
     .ts_match_parsed("Foogenus", rec("r1||Foo||bar|||L.")),
     "df must be of class 'data\\.frame'"
   )
-  partial <- data.frame(id = "1", genus_hybrid_sign = "x")
+  partial <- data.frame(
+    id = "1", genus_hybrid_sign = "x", stringsAsFactors = FALSE
+  )
   expect_error(
     .ts_match_parsed(partial, rec("r1||Foo||bar|||L.")),
     "df must include the following columns"
