@@ -79,7 +79,7 @@ print.ts_reference <- function(x, ...) {
 #   loaded                genus keys already in the pool
 #   row                   position of each pool record in the reference
 #   genus_key             genus key of each pool record
-#   code, genus, fields,  as returned by .ts_record_keys(), concatenated over
+#   id, genus, fields,  as returned by .ts_record_keys(), concatenated over
 #   no_auth, auct         the batches
 #   batches               one .ts_record_keys() object per batch, whose lazy
 #                         key(method) fills `keys` (the pool-wide key vectors,
@@ -94,7 +94,7 @@ print.ts_reference <- function(x, ...) {
   state$loaded <- character()
   state$row <- integer()
   state$genus_key <- character()
-  state$code <- empty$code
+  state$id <- empty$id
   state$genus <- empty$genus
   state$fields <- empty$fields
   state$no_auth <- empty$no_auth
@@ -146,7 +146,7 @@ print.ts_reference <- function(x, ...) {
   st$loaded <- c(st$loaded, cold)
   st$row <- c(st$row, rows)
   st$genus_key <- c(st$genus_key, ref$genus_key[rows])
-  st$code <- c(st$code, batch$code)
+  st$id <- c(st$id, batch$id)
   st$genus <- c(st$genus, batch$genus)
   st$fields <- Map(c, st$fields, batch$fields)
   st$no_auth <- c(st$no_auth, batch$no_auth)
@@ -182,7 +182,7 @@ print.ts_reference <- function(x, ...) {
   sel <- sel[order(st$row[sel])]
   cache <- new.env(parent = emptyenv())
   keys <- list(
-    code = st$code[sel],
+    id = st$id[sel],
     genus = st$genus[sel],
     fields = lapply(st$fields, function(x) x[sel]),
     no_auth = st$no_auth[sel],
@@ -194,5 +194,5 @@ print.ts_reference <- function(x, ...) {
       cache[[method]]
     }
   )
-  list(ids = keys$code, names = ref$names[st$row[sel]], keys = keys)
+  list(ids = keys$id, names = ref$names[st$row[sel]], keys = keys)
 }

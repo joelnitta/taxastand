@@ -30,9 +30,9 @@ test_that("an author written 'NULL' or '\\N' is kept", {
   # The original blanked these strings (SQL-dump nulls); that erased a real
   # author "NULL" (#173), so they are now ordinary values.
   f <- .ts_clean_fields(rec("1||Foo||bar|||NULL"))
-  expect_identical(f$a, "NULL")
+  expect_identical(f$author, "NULL")
   f <- .ts_clean_fields(rec("1||Foo||bar|||\\N"))
-  expect_identical(f$a, "\\N")
+  expect_identical(f$author, "\\N")
   # An author "NULL" is not the same as no author
   res <- suppressMessages(ts_match_names("Foo bar NULL", "Foo bar"))
   expect_false(res$match_type %in% c("exact", "punct"))

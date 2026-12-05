@@ -77,12 +77,12 @@
 )
 
 # Per-field validation regexes (parsenames lines 94-99)
-.ts_v1 <- "^[\u00d7xX]?$"
-.ts_v2 <- "^[A-Z][a-z\u00eb-]+$"
-.ts_v3 <- "^[\u00d7xX]?$"
-.ts_v4 <- "^[a-z\ufb02-][a-z\ufb02-]+$"
-.ts_v5 <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
-.ts_v6 <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
+.ts_valid_genus_sign <- "^[\u00d7xX]?$"
+.ts_valid_genus <- "^[A-Z][a-z\u00eb-]+$"
+.ts_valid_species_sign <- "^[\u00d7xX]?$"
+.ts_valid_epithet <- "^[a-z\ufb02-][a-z\ufb02-]+$"
+.ts_valid_rank <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
+.ts_valid_infra_epithet <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
 
 # Open-nomenclature qualifier tokens (not part of taxon-tools; taxastand
 # extension, opt-in via `strip_qualifiers`). Matches whole tokens only, via
@@ -286,11 +286,11 @@
 
   !matched |
     only_particles |
-    !grepl(.ts_v1, parts[[1]], perl = TRUE) |
-    !grepl(.ts_v2, parts[[2]], perl = TRUE) |
-    !grepl(.ts_v3, parts[[3]], perl = TRUE) |
-    !grepl(.ts_v4, parts[[4]], perl = TRUE) |
-    !grepl(.ts_v5, parts[[5]], perl = TRUE) |
-    !grepl(.ts_v6, parts[[6]], perl = TRUE) |
+    !grepl(.ts_valid_genus_sign, parts[[1]], perl = TRUE) |
+    !grepl(.ts_valid_genus, parts[[2]], perl = TRUE) |
+    !grepl(.ts_valid_species_sign, parts[[3]], perl = TRUE) |
+    !grepl(.ts_valid_epithet, parts[[4]], perl = TRUE) |
+    !grepl(.ts_valid_rank, parts[[5]], perl = TRUE) |
+    !grepl(.ts_valid_infra_epithet, parts[[6]], perl = TRUE) |
     !depunct_eq
 }
