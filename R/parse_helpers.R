@@ -1,29 +1,27 @@
-# Pure-R reimplementation of taxon-tools `parsenames`
+# Name parsing: split a scientific name string into genus, epithet,
+# infraspecific rank, infraspecific epithet and author.
 #
 # Copyright (c) Cam Webb, 2018 (taxon-tools, GPL-3), and Joel Nitta, 2026.
-# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md).
+# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md). The
+# parsing pattern and its checks were ported from taxon-tools and have since
+# been changed and extended here.
 #
-# Originally ported from the gawk script `parsenames` in taxon-tools v1.3.0
-# (camwebb/taxon-tools, upstream commit 8f8b5e2). Strict fidelity to it is
-# NOT a goal: taxastand aims to be
-# accurate, fast, and flexible, so this code may diverge from the original.
-# Non-ASCII characters in the original
-# regexes are written here as \u escapes so this source stays ASCII/portable;
-# see the inline comments for the literal character each escape represents.
+# Non-ASCII characters in the regexes are written as \u escapes so this source
+# stays ASCII and portable; the inline comments say which character each
+# escape stands for.
 #
 # The main parsing regex is applied with perl = TRUE: PCRE's greedy
-# left-to-right matching reproduces gawk's capture-group assignment for this
-# (intentionally ambiguous) pattern, whereas R's TRE engine assigns the groups
+# left-to-right matching assigns the capture groups as intended for this
+# (intentionally ambiguous) pattern, whereas R's TRE engine assigns them
 # differently. The "(*UCP)" verb keeps POSIX classes such as [:alnum:]
-# Unicode-aware (so accented author names are captured, as under gawk's locale).
-# Input is normalized to UTF-8 first.
-
-# The regex accepts the ligature \ufb02 in epithets and e-diaeresis in genus
-# names, as the original did (no reason is recorded upstream); both parse
-# correctly and are pinned in test-legacy-behaviors.R.
+# Unicode-aware, so accented author names are captured. Input is normalized to
+# UTF-8 first.
 #
-# Character classes reused below, written to avoid backslash-in-bracket
-# ambiguity between gawk and TRE (hyphen placed last = literal hyphen):
+# The regex accepts the ligature \ufb02 in epithets and e-diaeresis in genus
+# names; both parse correctly and are pinned in test-legacy-behaviors.R.
+#
+# Character classes reused below put the hyphen last, so it is a literal
+# hyphen in both PCRE and TRE:
 #   \u00d7 = MULTIPLICATION SIGN (hybrid mark), \u00eb = e-diaeresis,
 #   \ufb02 = LATIN SMALL LIGATURE FL, \u2019 = RIGHT SINGLE QUOTATION MARK
 
@@ -57,7 +55,7 @@
   "|d['\u2019]|d (?=[[:upper:]])|(?:auctt?|hort)\\.)"
 )
 
-# The single large parsing regex (parsenames line 61). Groups:
+# The single large parsing regex. Groups:
 #   1 genus hybrid | 2 genus | 3 species hybrid | 4 species |
 #   5 infraspecific rank | 6 infraspecific epithet | 7 author string
 .ts_parse_re <- paste0(
@@ -76,7 +74,7 @@
   "\u0327 \u0326 \u0303 \u030a \u0302 -]+)?$"
 )
 
-# Per-field validation regexes (parsenames lines 94-99)
+# Per-field validation regexes: a name fails to parse if any part does not fit
 .ts_valid_genus_sign <- "^[\u00d7xX]?$"
 .ts_valid_genus <- "^[A-Z][a-z\u00eb-]+$"
 .ts_valid_species_sign <- "^[\u00d7xX]?$"
@@ -84,8 +82,8 @@
 .ts_valid_rank <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
 .ts_valid_infra_epithet <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
 
-# Open-nomenclature qualifier tokens (not part of taxon-tools; taxastand
-# extension, opt-in via `strip_qualifiers`). Matches whole tokens only, via
+# Open-nomenclature qualifier tokens (an opt-in extension, via
+# `strip_qualifiers`). Matches whole tokens only, via
 # zero-width lookaround on surrounding whitespace/string boundaries, so
 # words that merely contain these substrings (e.g. "affine") are untouched.
 # `cf.`/`aff.` are open nomenclature (ON) qualifiers as reviewed by Sigovini,
@@ -209,7 +207,7 @@
 #' @return Data frame with the columns in `.ts_name_parts`.
 #' @keywords internal
 #' @noRd
-.ts_parsenames <- function(names, strip_qualifiers = FALSE) {
+.ts_parse_name_strings <- function(names, strip_qualifiers = FALSE) {
   name <- enc2utf8(names)
 
   # Optional taxastand extension: strip open-nomenclature qualifiers before
@@ -219,24 +217,23 @@
   }
 
   # A slash separates people in an author string ("Smith/Jones"): make it a
-  # space, before the whitespace clean-up below (the original deleted it,
-  # which fused the two authors)
+  # space, before the whitespace clean-up below (deleting it would fuse the
+  # two authors)
   name <- gsub("/", " ", name, fixed = TRUE)
 
-  # Main-block preprocessing (parsenames lines 14-18)
+  # Collapse and trim spaces, and write "ssp." as "subsp."
   name <- gsub(" {2,}", " ", name, perl = TRUE)
   name <- gsub("( +$|^ +)", "", name, perl = TRUE)
   name <- gsub(" ssp. ", " subsp. ", name, fixed = TRUE)
 
-  # parse_taxon_name: clean characters that cannot be part of a name (lines
-  # 54-56): inverted question mark and double quotes are removed, a
-  # non-breaking space becomes a space and an em dash a hyphen (the upstream
-  # source links an issue about these in a names-resolver)
+  # Clean characters that cannot be part of a name: an inverted question mark
+  # and double quotes are removed, a non-breaking space becomes a space and an
+  # em dash a hyphen
   name <- gsub("[\u00bf\"]", "", name, perl = TRUE) # remove \u00bf and "
   name <- gsub("\u00a0", " ", name, fixed = TRUE) # non-breaking space -> space
   name <- gsub("\u2014", "-", name, fixed = TRUE) # em dash -> hyphen
 
-  # The big anchored parse regex (line 61); perl = TRUE to match gawk captures.
+  # The big anchored parse regex.
   # The seven capture groups are the parts of the name; a group that did not
   # take part in the match, or a name that did not match, gives "".
   m <- regexpr(.ts_parse_re, name, perl = TRUE)
@@ -247,7 +244,7 @@
   })
   matched <- m > 0L
 
-  # Fix-ups (lines 65, 73-78): spaces before a separator are dropped, and a
+  # Fix-ups: spaces before a separator are dropped, and a
   # lone x is the hybrid sign
   parts[1:6] <- lapply(parts[1:6], function(x) {
     x <- sub(" +$", "", x, perl = TRUE)
@@ -266,7 +263,7 @@
   as.data.frame(parsed, stringsAsFactors = FALSE)
 }
 
-# Validation (test = 1; lines 87-101). A name fails if it did not match, any
+# Validation. A name fails if it did not match, any
 # field regex fails, or the depuncted re-made string differs from the input.
 # `parts` is a list of the seven fields as character vectors ("" if empty).
 .ts_parse_failed <- function(parts, name, matched) {

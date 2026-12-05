@@ -13,7 +13,7 @@
 # Normalized genus keys to keep, given the parsed query. This is the single
 # place to extend the set of genera considered. Query genera that are not in
 # the reference are fuzzy-matched to reference genera within `max_dist_genus`
-# (see .ts_matchnames()), so those neighboring genera are kept too.
+# (see .ts_match_parsed()), so those neighboring genera are kept too.
 .ts_genus_keep_keys <- function(query_parsed_df, ref_genus_keys = NULL,
                                 max_dist_genus = 0) {
   genera <- query_parsed_df$genus_name
