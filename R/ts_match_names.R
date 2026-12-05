@@ -30,7 +30,8 @@
 #' the original author, and taxastand does not try to match it. The words
 #' `auct.`, `sensu` and `non` (and the names after them) are read as part of the
 #' author, so such a query only matches a reference name that has the same
-#' text (or is within `max_dist`, for a fuzzy match); otherwise it is `no_match`. If you want to match the name
+#' text (or is within `max_dist`, for a fuzzy match); otherwise it is
+#' `no_match`. If you want to match the name
 #' anyway, remove these elements from the query first, or give the match with
 #' `manual_match`. A reference may contain misapplied names (for example, rows
 #' with `taxonomicStatus` "misapplied" in WFO); `ts_resolve_names()` treats them
@@ -473,7 +474,9 @@ ts_match_names <- function(
   if (!is.null(variants)) {
     parsed_all <- rbind(query_parsed_df, variants$parsed)
   }
-  results <- .ts_match_parsed(  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  results <- .ts_match_parsed(
+  # nolint end
     query = parsed_all,
     ref = ref_prep$parsed,
     ref_keys = ref_prep$keys,
@@ -686,7 +689,9 @@ ts_match_names <- function(
 .ts_autonym_key <- function(genus, epithet) {
   genus[is.na(genus)] <- ""
   epithet[is.na(epithet)] <- ""
-  paste0(.ts_depunct(genus), .ts_fold_orthography(.ts_depunct(epithet)))  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  paste0(.ts_depunct(genus), .ts_fold_orthography(.ts_depunct(epithet)))
+  # nolint end
 }
 
 # Keys (see .ts_autonym_key()) of the genus and species of the autonyms in the
@@ -704,8 +709,11 @@ ts_match_names <- function(
   }
   infra[is.na(infra)] <- ""
   epithet[is.na(epithet)] <- ""
-  same <- nzchar(infra) &
-    .ts_fold_orthography(.ts_depunct(epithet)) == .ts_fold_orthography(.ts_depunct(infra))  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  epithet_key <- .ts_fold_orthography(.ts_depunct(epithet))
+  infra_key <- .ts_fold_orthography(.ts_depunct(infra))
+  # nolint end
+  same <- nzchar(infra) & epithet_key == infra_key
   unique(.ts_autonym_key(genus[same], epithet[same]))
 }
 
@@ -762,7 +770,9 @@ ts_match_names <- function(
     # label the reference rows as the character path does ("ref-<row>")
     reference$id <- sprintf("ref-%d", seq_len(nrow(reference)))
     keep_keys <- .ts_genus_keep_keys(
-      query_parsed_df, .ts_depunct(reference$genus_name), max_dist_genus  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      query_parsed_df, .ts_depunct(reference$genus_name), max_dist_genus
+      # nolint end
     )
     parsed <- .ts_filter_parsed_reference(reference, keep_keys)
     return(list(

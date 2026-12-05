@@ -22,7 +22,8 @@
 #' a Parquet file (which needs the nanoparquet or the duckdb package; `"itis"`,
 #' `"col"`, `"gbif"`, `"ncbi"`, `"ott"`, `"fb"` and `"slb"` are Parquet files
 #' of the [taxadb](https://docs.ropensci.org/taxadb/) snapshots).
-#' Those seven sources are downloaded from data.source.coop, a site that taxastand
+#' Those seven sources are downloaded from data.source.coop, a site that
+#' taxastand
 #' does not control; if it is down, `"wfo"`, `"ppg"`, `url` and `file` still
 #' work (a Parquet file can be downloaded by hand and given as `file`).
 #' The NCBI Taxonomy (`"ncbi"`) is filtered: only scientific names and their
@@ -112,7 +113,8 @@
 #' ts_load_ref(file = f, version = "example")
 #'
 #' @examplesIf interactive()
-#' # Download a named source, which needs internet, and keep only one family. The
+#' # Download a named source, which needs internet, and keep only one family.
+#' The
 #' # file goes to a temporary folder unless you give `cache_dir`, where it is
 #' # kept so it is not downloaded again next time.
 #' ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
@@ -239,7 +241,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   tryCatch(
     .ts_cached_download(
       url, cache_dir, refresh,
-      advice = if (from_taxadb) "" else "\nCheck your internet connection and the URL."
+      advice = if (from_taxadb) "" else .ts_url_advice
     ),
     error = function(e) {
       if (from_taxadb) {
@@ -308,9 +310,12 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   sprintf("%04x%04x", h %/% 65536, h %% 65536)
 }
 
+# What to tell the user when a download fails
+.ts_url_advice <- "\nCheck your internet connection and the URL."
+
 # Download `url` into the cache (unless it is already there); return the path
 .ts_cached_download <- function(url, cache_dir, refresh,
-                                advice = "\nCheck your internet connection and the URL.") {
+                                advice = .ts_url_advice) {
   dir <- .ts_cache_dir(cache_dir)
   name <- basename(sub("[?#].*$", "", url))
   if (!nzchar(name)) name <- "download"

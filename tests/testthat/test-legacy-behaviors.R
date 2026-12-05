@@ -1,7 +1,7 @@
 # Pin the current output of behaviors inherited from the parsing and matching
-# code (audit: #166). Each test states what happens today, so a later change to one
-# of them shows up as a deliberate edit to a test. Where today's output looks
-# wrong, the test says so; fixing it should flip the expectation.
+# code (audit: #166). Each test states what happens today, so a later change
+# to one of them shows up as a deliberate edit to a test. Where today's
+# output looks wrong, the test says so; fixing it should flip the expectation.
 
 .parse_one <- function(x, ...) {
   suppressWarnings(ts_parse_names(x, quiet = TRUE, ...))
@@ -38,7 +38,7 @@ test_that("an author written 'NULL' or '\\N' is kept", {
   expect_false(res$match_type %in% c("exact", "punct"))
 })
 
-# Diacritics --------------------------------------------------------------------
+# Diacritics -------------------------------------------------------------------
 
 test_that(".ts_depunct flattens the listed Latin-1 letters", {
   expect_identical(
@@ -49,7 +49,9 @@ test_that(".ts_depunct flattens the listed Latin-1 letters", {
 
 test_that(".ts_depunct flattens Latin Extended-A letters (#171)", {
   expect_identical(
-    .ts_depunct(c("\u0160marda", "Dvo\u0159\u00e1k", "\u0141ukasz", "\u0131nce")),
+    .ts_depunct(
+      c("\u0160marda", "Dvo\u0159\u00e1k", "\u0141ukasz", "\u0131nce")
+    ),
     c("smarda", "dvorak", "lukasz", "ince")
   )
   # Letters that become two letters

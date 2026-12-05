@@ -16,7 +16,8 @@
 #'    (see `drop_ranks`).
 #' 4. Keeps the required columns, `taxonRank` and the columns that give the
 #'    hierarchy (higher ranks such as `family`, and `parentNameUsageID`), and
-#'    drops the rest, except for any columns named in `keep_cols`. This lets \code{\link{ts_subset_ref}()} be used after
+#'    drops the rest, except for any columns named in `keep_cols`. This lets
+#'    \code{\link{ts_subset_ref}()} be used after
 #'    `ts_format_ref()` for most tables (see its documentation for the
 #'    exception).
 #' 5. Tidies values: `taxonomicStatus` is lower-cased and trimmed, empty
@@ -65,7 +66,8 @@
 #'   `taxonomicStatus` and `scientificName` (and `taxonRank`, if `ref` had it),
 #'   plus any columns for the hierarchy of the names that `ref` had: higher
 #'   ranks such as `family` and `parentNameUsageID`, and any columns named in
-#'   `keep_cols`. Other columns are dropped. It has the `ts_source` attribute if `source` was given.
+#'   `keep_cols`. Other columns are dropped. It has the `ts_source` attribute if
+#'   `source` was given.
 #' @export
 #' @examples
 #' # A table with its own column names, and the author in a separate column

@@ -21,7 +21,7 @@ test_that(".ts_match_parsed returns the documented columns", {
   expect_true(is.na(res$dist))
 })
 
-test_that(".ts_match_parsed: every reference record sharing a key is returned", {
+test_that(".ts_match_parsed: all reference records sharing a key return", {
   ref <- c("r1||Foo||bar|||L.", "r2||Foo||bar|||L.")
   res <- match_rec("q1||Foo||bar|||L.", ref)
   expect_identical(res$id_ref, c("r1", "r2"))
@@ -30,7 +30,7 @@ test_that(".ts_match_parsed: every reference record sharing a key is returned", 
   expect_setequal(res2$id_ref, c("r1", "r2"))
 })
 
-test_that(".ts_match_parsed: ties at the author/form stages return all records", {
+test_that(".ts_match_parsed: ties at the author/form stages return all", {
   # Each case: type, side, query, reference
   cases <- list(
     list("punct", NA, "q1||Foo||bar|||Willd,",
@@ -138,7 +138,7 @@ test_that(".ts_match_parsed: dist column and swap-aware distance", {
   expect_true(is.na(match_rec("q||Foo||quercus|||L.", ref)$dist))
 })
 
-test_that(".ts_match_parsed: dist is set for author-less and genus fuzzy hits", {
+test_that(".ts_match_parsed: dist is set for author-less/genus fuzzy hits", {
   ref <- c("r1||Foo||quercus|||L.", "r2||Barus||zzz|||L.")
   canon <- match_rec(
     "q1||Foo||qurecus|||", ref, max_dist = 2, transpositions = TRUE
@@ -158,8 +158,10 @@ test_that(".ts_fold_orthography folds Latin spelling variants", {
       "ceruleus")),
     c("silvestris", "silvestris", "ceruleus", "ceruleus", "ceruleus")
   )
-  expect_identical(.ts_fold_orthography(c("thalii", "rhodo", "phyllum")), c("tali",
-    "rodo", "fillum"))
+  expect_identical(
+    .ts_fold_orthography(c("thalii", "rhodo", "phyllum")),
+    c("tali", "rodo", "fillum")
+  )
   # only a final ii is folded
   expect_identical(.ts_fold_orthography("iinus"), "iinus")
 })
@@ -209,7 +211,7 @@ test_that(".ts_match_parsed: a name never matches itself", {
   expect_identical(match_rec("a||Foo||bar|||", rec)$match_type, "no_match")
 })
 
-test_that(".ts_match_parsed handles no queries; .ts_osa handles empty strings", {
+test_that(".ts_match_parsed handles no queries; .ts_osa empty strings", {
   res <- match_rec(character(0), "r1||Foo||bar|||L.")
   expect_identical(nrow(res), 0L)
   expect_identical(ncol(res), 19L)
@@ -217,9 +219,10 @@ test_that(".ts_match_parsed handles no queries; .ts_osa handles empty strings", 
   expect_identical(.ts_osa(c("a", "b"), ""), 2L)
 })
 
-test_that(".ts_parse_name_strings returns the seven parts, NA where absent or failed", {
+test_that(".ts_parse_name_strings returns seven parts, NA if absent", {
   res <- .ts_parse_name_strings(c(
-    "Foo x bar var. baz (L.) Sm.", "Foo bar", "Foo", "Foo bar|baz L.", "x Foo bar"
+    "Foo x bar var. baz (L.) Sm.", "Foo bar", "Foo", "Foo bar|baz L.",
+    "x Foo bar"
   ))
   expect_identical(colnames(res), .ts_name_parts)
   expect_identical(
@@ -308,7 +311,7 @@ test_that("authors written with 'and' match authors written with '&'", {
   expect_identical(res$match_type, "punct")
 })
 
-test_that(".ts_match_parsed: 'A ex B' matches 'B', the author who published it", {
+test_that(".ts_match_parsed: 'A ex B' matches 'B', who published it", {
   res <- match_rec("q1||Foo||bar|||Hook. ex Smith", "r1||Foo||bar|||Smith")
   expect_identical(res$match_type, "ex_validating")
   expect_identical(res$match_side, "query")
@@ -329,7 +332,7 @@ test_that(".ts_match_parsed: 'A ex B' matches 'B', the author who published it",
   expect_false(any(grepl("ex_validating", res$match_type, fixed = TRUE)))
 })
 
-test_that(".ts_match_parsed: both names with an ex author and the same published author", {
+test_that(".ts_match_parsed: both with an ex author, same published author", {
   # The sources disagree about the first author: a separate, lower-ranked type
   res <- match_rec(
     "q1||Foo||bar|||Hook. ex Smith", "r1||Foo||bar|||DC. ex Smith"
@@ -349,7 +352,7 @@ test_that(".ts_match_parsed: both names with an ex author and the same published
   expect_false(any(grepl("ex_validating", res$match_type, fixed = TRUE)))
 })
 
-test_that(".ts_match_parsed: 'A ex B' prefers 'B' to 'A' when both are in the reference", {
+test_that(".ts_match_parsed: 'A ex B' prefers 'B' to 'A' if both in ref", {
   res <- match_rec(
     "q1||Foo||bar|||Hook. ex Smith",
     c("r1||Foo||bar|||Hook.", "r2||Foo||bar|||Smith")
@@ -371,7 +374,7 @@ test_that("ts_match_names: 'A ex B' matches 'B'", {
   expect_identical(res$match_side, "query")
 })
 
-test_that("the basionym_in_ex key drops both the basionym author and the ex/in citation (#174)", {
+test_that("basionym_in_ex drops the basionym author and ex/in (#174)", {
   # Real name from the Catalogue of Life (filmy_taxonomy). The reference has
   # a basionym author and an "ex" citation; sub() removed only the first.
   res <- suppressMessages(ts_match_names(

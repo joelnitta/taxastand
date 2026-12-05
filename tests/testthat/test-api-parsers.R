@@ -14,7 +14,9 @@ serve_fixtures <- function(...) {
   files <- c(...)
   function(link, ...) {
     for (pattern in names(files)) {
-      if (grepl(pattern, link, fixed = TRUE)) return(api_fixture(files[[pattern]]))
+      if (grepl(pattern, link, fixed = TRUE)) {
+        return(api_fixture(files[[pattern]]))
+      }
     }
     stop("unexpected URL: ", link, call. = FALSE)
   }
@@ -75,7 +77,9 @@ test_that("taxadb listing and manifests are read from real responses", {
   ))
   manifests <- .ts_taxadb_manifests(refresh = TRUE)
   expect_named(manifests, c("2026", "22.12")) # newest first
-  expect_true(all(c("provider", "schema", "parts") %in% colnames(manifests[[1]])))
+  expect_true(
+    all(c("provider", "schema", "parts") %in% colnames(manifests[[1]]))
+  )
   # 22.12 is split into many files, so only the single-file snapshot is offered
   expect_identical(.ts_versions_taxadb("col"), "2026")
   res <- .ts_resolve_taxadb("col", NULL)
@@ -118,7 +122,7 @@ test_that("live: taxadb snapshots can still be read from data.source.coop", {
   expect_gt(length(.ts_versions_taxadb("itis")), 0L)
 })
 
-test_that("live: the latest version of every named source has a file to download", {
+test_that("live: the latest version of each source has a file to download", {
   skip_live()
   withr::defer(.ts_state$taxadb_manifests <- NULL)
   .ts_state$taxadb_manifests <- NULL

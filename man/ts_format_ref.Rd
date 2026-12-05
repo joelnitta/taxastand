@@ -47,7 +47,8 @@ A dataframe with columns \code{taxonID}, \code{acceptedNameUsageID},
 \code{taxonomicStatus} and \code{scientificName} (and \code{taxonRank}, if \code{ref} had it),
 plus any columns for the hierarchy of the names that \code{ref} had: higher
 ranks such as \code{family} and \code{parentNameUsageID}, and any columns named in
-\code{keep_cols}. Other columns are dropped. It has the \code{ts_source} attribute if \code{source} was given.
+\code{keep_cols}. Other columns are dropped. It has the \code{ts_source} attribute if
+\code{source} was given.
 }
 \description{
 Turns a table of taxonomic names in (or close to) Darwin Core format, for
@@ -67,7 +68,8 @@ these are combined.
 (see \code{drop_ranks}).
 \item Keeps the required columns, \code{taxonRank} and the columns that give the
 hierarchy (higher ranks such as \code{family}, and \code{parentNameUsageID}), and
-drops the rest, except for any columns named in \code{keep_cols}. This lets \code{\link{ts_subset_ref}()} be used after
+drops the rest, except for any columns named in \code{keep_cols}. This lets
+\code{\link{ts_subset_ref}()} be used after
 \code{ts_format_ref()} for most tables (see its documentation for the
 exception).
 \item Tidies values: \code{taxonomicStatus} is lower-cased and trimmed, empty

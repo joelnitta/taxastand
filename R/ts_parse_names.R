@@ -23,7 +23,8 @@
 #' prior behavior.
 #' @param exclude_placeholders Logical; if `TRUE` (default), names that are
 #' placeholders for an identification that stopped above species rank (`sp.`,
-#' `spp.`, `indet.`, `stet.`, `inc.`, and the long forms of `indet.` and `stet.`; see References) are
+#' `spp.`, `indet.`, `stet.`, `inc.`, and the long forms of `indet.` and
+#' `stet.`; see References) are
 #' excluded from the results with a warning, like names that cannot be parsed.
 #' Otherwise `"Genus sp."` would be parsed as if `"sp"` were a real specific
 #' epithet and could then be fuzzy-matched to unrelated species.
@@ -86,7 +87,9 @@ ts_parse_names <- function(
   taxa_tbl <- ts_make_name_df(taxa)
 
   # Parse names
-  parsed_names <- .ts_parse_name_strings(taxa_tbl$name, strip_qualifiers)  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  parsed_names <- .ts_parse_name_strings(taxa_tbl$name, strip_qualifiers)
+  # nolint end
   parsed_names$id <- taxa_tbl$id
   parsed_names$fail <- rowSums(!is.na(parsed_names[, .ts_name_parts])) == 0
   parsed_names <- .ts_drop_unparsed(

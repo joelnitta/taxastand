@@ -49,7 +49,9 @@
   ),
   collapse = "|"
 )
-.ts_particle_chain <- paste0("(?:", .ts_particles, ")(?: (?:", .ts_particles, "))*")
+.ts_particle_chain <- paste0(
+  "(?:", .ts_particles, ")(?: (?:", .ts_particles, "))*"
+)
 .ts_author_particles <- paste0(
   "(?:", .ts_particle_chain, "(?: (?:[[:upper:]]|\\()|(?=[[:upper:]])|$)",
   "|d['\u2019]|d (?=[[:upper:]])|(?:auctt?|hort)\\.)"
@@ -240,7 +242,9 @@
   start <- attr(m, "capture.start")
   len <- attr(m, "capture.length")
   parts <- lapply(seq_len(7L), function(i) {
-    ifelse(start[, i] < 1L, "", substr(name, start[, i], start[, i] + len[, i] - 1L))
+    ifelse(
+      start[, i] < 1L, "", substr(name, start[, i], start[, i] + len[, i] - 1L)
+    )
   })
   matched <- m > 0L
 
