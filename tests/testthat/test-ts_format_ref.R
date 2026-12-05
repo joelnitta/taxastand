@@ -183,7 +183,8 @@ test_that("ts_load_ref() passes keep_cols on (also with taxon)", {
         "Asplenium nidus L."
       ),
       genus = c("Polypodium", "Polypodium", "Asplenium"),
-      nomenclaturalStatus = c("valid", "illegitimate", "valid")
+      nomenclaturalStatus = c("valid", "illegitimate", "valid"),
+      stringsAsFactors = FALSE
     ),
     f, row.names = FALSE
   )

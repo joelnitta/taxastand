@@ -581,13 +581,15 @@ test_that("documented match types are exactly the types that can be returned (#1
     )
     res$match_type[1]
   }, character(1))
-  expect_equal(unname(returned), names(cases))
+  expect_identical(unname(returned), names(cases))
 
   manual <- ts_match_names(
     "Zzz nomatch", "Foo bar L.",
-    manual_match = data.frame(query = "Zzz nomatch", match = "Foo bar L.")
+    manual_match = data.frame(
+      query = "Zzz nomatch", match = "Foo bar L.", stringsAsFactors = FALSE
+    )
   )
-  expect_equal(manual$match_type, "manual")
+  expect_identical(manual$match_type, "manual")
 
   # Types listed in the help page for ts_match_names()
   rd <- tryCatch(
@@ -631,7 +633,9 @@ test_that("needs_review is TRUE for the types to check, FALSE for the others (#7
   # a manual match was chosen by the user
   manual <- ts_match_names(
     "Zzz nomatch", "Foo bar L.",
-    manual_match = data.frame(query = "Zzz nomatch", match = "Foo bar L.")
+    manual_match = data.frame(
+      query = "Zzz nomatch", match = "Foo bar L.", stringsAsFactors = FALSE
+    )
   )
   expect_false(manual$needs_review)
 })
@@ -651,12 +655,13 @@ test_that("ts_resolve_names() reports needs_review for resolved names (#72)", {
   ref <- data.frame(
     taxonID = c("1", "2"), acceptedNameUsageID = c("1", "1"),
     taxonomicStatus = c("accepted", "synonym"),
-    scientificName = c("Foo bar L.", "Foo baz Sm.")
+    scientificName = c("Foo bar L.", "Foo baz Sm."),
+    stringsAsFactors = FALSE
   )
   res <- ts_resolve_names(c("Foo bar L.", "Foo bax Sm.", "Zzz nomatch"), ref)
-  expect_identical(res$needs_review[res$query == "Foo bar L."], FALSE)
-  expect_identical(res$needs_review[res$query == "Foo bax Sm."], TRUE)
-  expect_identical(res$needs_review[res$query == "Zzz nomatch"], TRUE)
+  expect_false(res$needs_review[res$query == "Foo bar L."])
+  expect_true(res$needs_review[res$query == "Foo bax Sm."])
+  expect_true(res$needs_review[res$query == "Zzz nomatch"])
 })
 
 test_that("a Darwin Core table works as ref, with and without manual_match", {
@@ -667,9 +672,9 @@ test_that("a Darwin Core table works as ref, with and without manual_match", {
   res <- ts_match_names(
     "Foo bar", filmy_taxonomy, manual_match = mm, simple = TRUE
   )
-  expect_equal(res$match_type, "manual")
-  expect_equal(res$reference, mm$match)
-  expect_equal(
+  expect_identical(res$match_type, "manual")
+  expect_identical(res$reference, mm$match)
+  expect_identical(
     ts_match_names("Hymenophyllum wilsonii Hook.", filmy_taxonomy)$match_type,
     "exact"
   )
@@ -687,7 +692,7 @@ test_that("ts_resolve_names() takes manual_match", {
     stringsAsFactors = FALSE
   )
   res <- ts_resolve_names("Foo bar", filmy_taxonomy, manual_match = mm)
-  expect_equal(res$match_type, "manual")
+  expect_identical(res$match_type, "manual")
   expect_false(is.na(res$resolved_name))
   expect_error(
     ts_resolve_names(
@@ -708,5 +713,5 @@ test_that("misapplied names (auct., sensu, non) are not matched to the name", {
     "Mikania aschersonii sensu Pruski"
   )
   res <- ts_match_names(query, ref)
-  expect_equal(res$match_type, rep("no_match", 3))
+  expect_identical(res$match_type, rep("no_match", 3))
 })

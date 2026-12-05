@@ -16,7 +16,7 @@ repeat {
 std <- unique(unlist(lapply(authors, `[[`, "standardForm")))
 
 # 2. Those that start with a lowercase word
-particle_authors <- sort(std[grepl("^[[:lower:]]", std)])
+particle_authors <- sort(grep("^[[:lower:]]", std, value = TRUE))
 
 # 3. Species-level and infraspecific names with each of those authors
 names_out <- lapply(particle_authors, function(a) {
