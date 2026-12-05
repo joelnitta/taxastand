@@ -572,7 +572,7 @@ match_type_cases <- list(
   no_match = c("Zzz nomatch", "Foo bar L.")
 )
 
-test_that("documented match types are exactly the types that can be returned (#163)", {
+test_that("documented match types are exactly those returned (#163)", {
   cases <- match_type_cases
   returned <- vapply(names(cases), function(type) {
     res <- ts_match_names(
@@ -605,7 +605,7 @@ test_that("documented match types are exactly the types that can be returned (#1
   expect_setequal(documented, c(names(cases), "manual"))
 })
 
-test_that("needs_review is TRUE for the types to check, FALSE for the others (#72)", {
+test_that("needs_review is TRUE for types to check, FALSE for others (#72)", {
   expected <- c(
     exact = FALSE, autonym = FALSE, punct = FALSE, basionym = FALSE,
     in_author = FALSE, ex_validating = FALSE, rank = FALSE,
@@ -628,7 +628,8 @@ test_that("needs_review is TRUE for the types to check, FALSE for the others (#7
     c("query", "reference", "match_type", "dist", "match_side", "needs_review")
   )
   expect_false(
-    "needs_review" %in% colnames(ts_match_names("Foo bar", "Foo bar", simple = TRUE))
+    "needs_review" %in%
+      colnames(ts_match_names("Foo bar", "Foo bar", simple = TRUE))
   )
   # a manual match was chosen by the user
   manual <- ts_match_names(
@@ -646,7 +647,9 @@ test_that("a query with several matches always needs review (#72)", {
     c("Foo bar Smith", "Foo baz L."),
     c("Foo bar Hook. ex Smith", "Foo bar DC. ex Smith", "Foo baz L.")
   )
-  expect_identical(res$match_type[res$query == "Foo bar Smith"], rep("ex_validating", 2))
+  expect_identical(
+    res$match_type[res$query == "Foo bar Smith"], rep("ex_validating", 2)
+  )
   expect_true(all(res$needs_review[res$query == "Foo bar Smith"]))
   expect_false(res$needs_review[res$query == "Foo baz L."])
 })
@@ -680,7 +683,7 @@ test_that("a Darwin Core table works as ref, with and without manual_match", {
   )
 })
 
-test_that("a data frame that is neither parsed nor Darwin Core gets a clear error", {
+test_that("a data frame neither parsed nor Darwin Core gets a clear error", {
   expect_error(
     ts_match_names("Foo bar", data.frame(x = 1)), "scientificName"
   )

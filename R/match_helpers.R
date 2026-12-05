@@ -69,8 +69,8 @@
 }
 
 # The orthographic-variant keys of the records whose epithets contain a letter
-# group that .ts_fold_orthography() changes; all other records have the same key as
-# `out`, their punct / canon key
+# group that .ts_fold_orthography() changes; all other records have the same
+# key as `out`, their punct / canon key
 .ts_orth_key <- function(out, f, method) {
   i <- grep(
     "ae|oe|y|ph|rh|th|ii", tolower(paste(f$epithet, f$infra_epithet)),
@@ -78,7 +78,9 @@
   )
   if (method == "orthvar") {
     out[i] <- paste0(
-      .ts_depunct(paste0(f$genus_sign, f$genus, f$species_sign))[i],  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      .ts_depunct(paste0(f$genus_sign, f$genus, f$species_sign))[i],
+      # nolint end
       .ts_fold_orthography(.ts_depunct(f$epithet[i])),
       .ts_depunct(f$rank[i]),
       .ts_fold_orthography(.ts_depunct(f$infra_epithet[i])),
@@ -86,7 +88,9 @@
     )
   } else {
     out[i] <- paste0(
-      .ts_depunct(f$genus[i]),  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      .ts_depunct(f$genus[i]),
+      # nolint end
       .ts_fold_orthography(.ts_depunct(f$epithet[i])),
       .ts_fold_orthography(.ts_depunct(f$infra_epithet[i]))
     )
@@ -118,7 +122,9 @@
   derive <- function(new_in) {
     out <- key("punct")
     chg <- new_in != punct_in
-    out[chg] <- .ts_depunct(new_in[chg])  # nolint: object_usage_linter.
+    # nolint start: object_usage_linter.
+    out[chg] <- .ts_depunct(new_in[chg])
+    # nolint end
     out
   }
 
@@ -128,7 +134,9 @@
     }
     val <- switch(method,
       exact = exact,
-      punct = .ts_depunct(punct_in),  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      punct = .ts_depunct(punct_in),
+      # nolint end
       canon = .ts_depunct(paste0(f$genus, f$epithet, f$infra_epithet)),
       rank = derive(paste0(
         f$genus_sign, f$genus, f$species_sign, f$epithet, f$infra_epithet,
@@ -141,7 +149,9 @@
       ex_validating = derive(
         paste0(name_only, sub("^(\\([^)]+\\) ?)?(.* )?[eE]x ", "\\1", author))
       ),
-      ex_first = derive(paste0(name_only, sub(" ([eE]x|[iI]n) .*$", "", author))),
+      ex_first = derive(
+        paste0(name_only, sub(" ([eE]x|[iI]n) .*$", "", author))
+      ),
       # gsub(), not sub(): a name can have both a basionym author and an
       # "ex"/"in" citation, and both must go
       basionym_in_ex = derive(
@@ -229,7 +239,8 @@
 #'   several fuzzy hits gets several rows; an unmatched query gets one row with
 #'   `match_type` "no_match"), with the 19 columns documented in
 #'   `ts_match_names()` (`id_query`, `id_ref`, `match_type`, `dist` (integer
-#'   edit distance of fuzzy hits, else `NA`), `match_side`, then the seven parsed name fields
+#'   edit distance of fuzzy hits, else `NA`), `match_side`, then the seven
+#'   parsed name fields
 #'   suffixed `_query` and `_ref`). Empty values are `NA`.
 #' @keywords internal
 #' @importFrom stats setNames
@@ -311,7 +322,8 @@
 # `res_type`, `res_side` (which name had the element the rule ignored: "query",
 # "reference", "both", or NA), `res_dist` (list of fuzzy distances) and
 # `pending` (queries not yet matched).
-.ts_new_match <- function(query, ref, max_dist, max_dist_genus, transpositions) {
+.ts_new_match <- function(query, ref, max_dist, max_dist_genus,
+                          transpositions) {
   m <- new.env(parent = emptyenv())
   m$query <- query
   m$ref <- ref
@@ -343,8 +355,8 @@
   groups[match(qkeys, u)]
 }
 
-# Accept matches (not to the query itself) for queries `idx`; `ref_ids` is a list of
-# candidate ref IDs per query (see .ts_lookup())
+# Accept matches (not to the query itself) for queries `idx`; `ref_ids` is a
+# list of candidate ref IDs per query (see .ts_lookup())
 .ts_accept <- function(m, idx, ref_ids, type, side = NA_character_) {
   ref_ids <- Map(
     function(ids, self) unique(ids[ids != self]), ref_ids,
@@ -473,7 +485,9 @@
       type <- "canonical"
     } else {
       if (is.null(orth)) {
-        orth <- list(q = m$query$key("canon_orthvar"), r = m$ref$key("canon_orthvar"))
+        orth <- list(
+          q = m$query$key("canon_orthvar"), r = m$ref$key("canon_orthvar")
+        )
       }
       same <- !is.na(orth$r[rows]) & orth$r[rows] == orth$q[qi]
       if (any(same)) {
@@ -518,7 +532,9 @@
 # type "fuzzy_genus".
 .ts_stage_fuzzy_genus <- function(m, idx) {
   ref_genera <- unique(m$ref$genus)
-  ref_genera_key <- .ts_depunct(ref_genera)  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  ref_genera_key <- .ts_depunct(ref_genera)
+  # nolint end
   keys <- list(
     canon = list(q = m$query$key("canon"), r = m$ref$key("canon")),
     whole = list(q = m$query$key("punct"), r = m$ref$key("punct"))
@@ -527,7 +543,9 @@
   for (qi in idx) {
     qg <- m$query$genus[qi]
     if (is.null(near[[qg]])) {
-      d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))  # nolint: object_usage_linter.
+      # nolint start: object_usage_linter.
+      d <- as.integer(adist(.ts_depunct(qg), ref_genera_key))
+      # nolint end
       near[[qg]] <- ref_genera[!is.na(d) & d <= m$max_dist_genus]
     }
     rows <- unique(unlist(.ts_genus_rows(m)[near[[qg]]], use.names = FALSE))

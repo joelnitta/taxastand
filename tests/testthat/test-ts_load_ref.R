@@ -324,7 +324,9 @@ test_that("the same failure for several sources is reported once", {
   # one message for the sources that share a lookup: taxadb has its own
   expect_length(msgs, 2)
   expect_match(msgs[1], "World Flora Online Plant List, .*Pteridophyte")
-  expect_match(msgs[2], "Integrated Taxonomic .*, .*SeaLifeBase: Could not reach")
+  expect_match(
+    msgs[2], "Integrated Taxonomic .*, .*SeaLifeBase: Could not reach"
+  )
   expect_match(msgs, "no internet", all = TRUE)
 })
 
@@ -608,7 +610,9 @@ test_that("downloads with no file name in the URL, or empty, are handled", {
     invisible(dest)
   })
   expect_error(
-    suppressMessages(.ts_cached_download("https://example.org/a.csv", cache, FALSE)),
+    suppressMessages(
+      .ts_cached_download("https://example.org/a.csv", cache, FALSE)
+    ),
     "the file is empty"
   )
   expect_length(list.files(cache, pattern = "part$"), 0)
@@ -657,7 +661,9 @@ test_that("columns that are not text are read as text from Parquet", {
   skip_if_not_installed("nanoparquet")
   f <- withr::local_tempfile(fileext = ".parquet")
   nanoparquet::write_parquet(
-    data.frame(taxonID = 1:2, scientificName = c("a b", ""), stringsAsFactors = FALSE),
+    data.frame(
+      taxonID = 1:2, scientificName = c("a b", ""), stringsAsFactors = FALSE
+    ),
     f
   )
   x <- .ts_read_parquet(f)
@@ -671,11 +677,13 @@ test_that("unreadable version information gives informative errors", {
   expect_error(.ts_resolve_ppg(NULL), "Could not find the latest PPG release")
   expect_error(.ts_versions_ppg(), "Could not find any PPG releases")
   .ts_state$taxadb_manifests <- NULL
-  expect_error(.ts_taxadb_manifests(refresh = TRUE), "Found no taxadb snapshots")
+  expect_error(
+    .ts_taxadb_manifests(refresh = TRUE), "Found no taxadb snapshots"
+  )
 })
 
 # Failures of the taxadb host (data.source.coop), one test per kind
-test_that("taxadb: an unreachable listing names the host and what still works", {
+test_that("taxadb: an unreachable listing names the host and what works", {
   .ts_state$taxadb_manifests <- NULL
   local_mocked_bindings(
     .ts_fetch_text = function(link, ...) stop("cannot open URL", call. = FALSE)
@@ -707,7 +715,10 @@ test_that("taxadb: when every manifest fails, says how many and why", {
   )
   expect_error(
     .ts_taxadb_manifests(refresh = TRUE),
-    "Could not read any of the 2 taxadb snapshot\\(s\\).*503 Service Unavailable"
+    paste0(
+      "Could not read any of the 2 taxadb snapshot\\(s\\).*",
+      "503 Service Unavailable"
+    )
   )
   # a manifest that downloads but is not a manifest
   local_mocked_bindings(
@@ -722,7 +733,7 @@ test_that("taxadb: when every manifest fails, says how many and why", {
   )
 })
 
-test_that("taxadb: a failed Parquet download names the host, with no versions hint", {
+test_that("taxadb: a failed Parquet download names the host, no hint", {
   local_mocked_bindings(
     .ts_fetch = function(url, dest) stop("cannot open URL", call. = FALSE)
   )
@@ -749,7 +760,7 @@ test_that("a failed download from another host keeps the versions hint", {
   )
 })
 
-test_that("the URL hash is deterministic, 8 hex digits, and varies with the URL", {
+test_that("the URL hash is deterministic, 8 hex digits, varies with URL", {
   h <- taxastand:::.ts_url_hash("https://example.org/a/ref.zip")
   expect_match(h, "^[0-9a-f]{8}$")
   expect_identical(h, taxastand:::.ts_url_hash("https://example.org/a/ref.zip"))
@@ -811,7 +822,11 @@ test_that(".ts_drop_status keeps everything when there is nothing to drop", {
     taxonomicStatus = c("accepted", "authority"), stringsAsFactors = FALSE
   )
   expect_identical(.ts_drop_status(x, NULL), x)
-  expect_identical(.ts_drop_status(x[0, , drop = FALSE], "authority"), x[0, , drop = FALSE])
-  expect_identical(.ts_drop_status(data.frame(a = 1), "authority"), data.frame(a = 1))
+  expect_identical(
+    .ts_drop_status(x[0, , drop = FALSE], "authority"), x[0, , drop = FALSE]
+  )
+  expect_identical(
+    .ts_drop_status(data.frame(a = 1), "authority"), data.frame(a = 1)
+  )
   expect_identical(nrow(.ts_drop_status(x, "authority")), 1L)
 })

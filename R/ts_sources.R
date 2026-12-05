@@ -250,7 +250,7 @@ print.ts_ref_sources <- function(x, ...) {
     name = name,
     description = paste0(
       description, " (via taxadb",
-      if (!is.null(drop_status)) "; names that are not scientific names removed",
+      if (!is.null(drop_status)) "; non-scientific names removed",
       ")"
     ),
     drop_status = drop_status,
@@ -284,7 +284,10 @@ print.ts_ref_sources <- function(x, ...) {
   }
   xml <- tryCatch(
     .ts_fetch_text(
-      "https://data.source.coop/cboettig?list-type=2&prefix=taxadb/&delimiter=/",
+      paste0(
+        "https://data.source.coop/cboettig",
+        "?list-type=2&prefix=taxadb/&delimiter=/"
+      ),
       advice = ""
     ),
     error = function(e) {
@@ -498,7 +501,10 @@ print.ts_ref_sources <- function(x, ...) {
 # Read the text at a URL (for small files, such as JSON)
 .ts_fetch_text <- function(link, advice = "\nCheck your internet connection.") {
   fail <- function(e) {
-    stop("Could not get ", link, ": ", conditionMessage(e), advice, call. = FALSE)
+    stop(
+      "Could not get ", link, ": ", conditionMessage(e), advice,
+      call. = FALSE
+    )
   }
   tryCatch(
     {

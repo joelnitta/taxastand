@@ -115,7 +115,7 @@ test_that("particles that are not in IPNI author names are kept too (#170)", {
   expect_identical(res$infraspecific_epithet, c(rep(NA, 6), "baz"))
 })
 
-test_that("'ex', 'sensu' and 'non' at the start of the author stay in the author (#174)", {
+test_that("'ex', 'sensu', 'non' at the start of the author stay (#174)", {
   taxa <- c(
     "Verbesina conyzoides ex DC.",
     "Mikania aschersonii sensu Pruski & non Hieron.",
@@ -170,13 +170,13 @@ test_that("a particle with no author after it cannot be parsed (#170)", {
   expect_identical(res$name, "Foo bar")
 })
 
-test_that("a particle written directly before the capital stays in the author (#170)", {
+test_that("a particle written right before the capital stays (#170)", {
   res <- suppressWarnings(ts_parse_names("Foo bar duQuesnay", quiet = TRUE))
   expect_identical(res$author, "duQuesnay")
   expect_true(is.na(res$infraspecific_epithet))
 })
 
-test_that("real IPNI names with a lowercase author particle parse correctly (#170)", {
+test_that("real IPNI names with a lowercase author particle parse (#170)", {
   # Names whose IPNI author starts with a lowercase word, made in November
   # 2026 with the kewr package by the script in the data-raw folder
   fx <- read.csv(

@@ -6,7 +6,9 @@
 rec <- function(x) {
   fields <- strsplit(paste0(x, strrep("|", 8L)), "|", fixed = TRUE)
   # the author is everything after the 7th pipe
-  parts <- lapply(fields, function(f) c(f[1:7], paste(f[-(1:7)], collapse = "|")))
+  parts <- lapply(
+    fields, function(f) c(f[1:7], paste(f[-(1:7)], collapse = "|"))
+  )
   parts <- lapply(parts, function(f) sub("\\|+$", "", f))
   out <- as.data.frame(
     do.call(rbind, parts), stringsAsFactors = FALSE
@@ -26,5 +28,7 @@ rec <- function(x) {
 
 # .ts_match_parsed() on parsed names written as strings (see `rec()`)
 match_rec <- function(query, ref, ...) {
-  .ts_match_parsed(rec(query), rec(ref), ...)  # nolint: object_usage_linter.
+  # nolint start: object_usage_linter.
+  .ts_match_parsed(rec(query), rec(ref), ...)
+  # nolint end
 }

@@ -175,7 +175,8 @@ A name used for a different taxon than its author meant (\verb{Dryopteris carthu
 the original author, and taxastand does not try to match it. The words
 \code{auct.}, \code{sensu} and \code{non} (and the names after them) are read as part of the
 author, so such a query only matches a reference name that has the same
-text (or is within \code{max_dist}, for a fuzzy match); otherwise it is \code{no_match}. If you want to match the name
+text (or is within \code{max_dist}, for a fuzzy match); otherwise it is
+\code{no_match}. If you want to match the name
 anyway, remove these elements from the query first, or give the match with
 \code{manual_match}. A reference may contain misapplied names (for example, rows
 with \code{taxonomicStatus} "misapplied" in WFO); \code{ts_resolve_names()} treats them
