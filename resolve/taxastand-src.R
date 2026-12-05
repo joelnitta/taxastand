@@ -14,7 +14,7 @@
 # Normalized genus keys to keep, given the parsed query. This is the single
 # place to extend the set of genera considered. Query genera that are not in
 # the reference are fuzzy-matched to reference genera within `max_dist_genus`
-# (see .ts_matchnames()), so those neighboring genera are kept too.
+# (see .ts_match_parsed()), so those neighboring genera are kept too.
 .ts_genus_keep_keys <- function(query_parsed_df, ref_genus_keys = NULL,
                                 max_dist_genus = 0) {
   genera <- query_parsed_df$genus_name
@@ -64,19 +64,13 @@
 }
 
 # ---- R/match_helpers.R
-# Pure-R reimplementation of taxon-tools `matchnames` (the `-F` / ALLFUZZY,
-# non-interactive mode, which is the only mode taxastand uses).
+# Name matching: match query names to reference names in stages, from the
+# strictest rule (an exact match) to the loosest (fuzzy matching).
 #
 # Copyright (c) Cam Webb, 2018 (taxon-tools, GPL-3), and Joel Nitta, 2026.
-# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md).
-#
-# Originally ported from the gawk script `matchnames` in taxon-tools v1.3.0
-# (camwebb/taxon-tools, upstream commit 8f8b5e2). Strict fidelity to it is
-# NOT a goal: taxastand aims to be
-# accurate, fast, and flexible, so this code may diverge from the original.
-# The interactive `-f`
-# matching, the `-m` manual-choices file, and stdin prompting are intentionally
-# omitted (out of scope; never invoked by taxastand).
+# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md). The
+# staged approach was ported from taxon-tools and has since been changed and
+# extended here.
 #
 # Input is a data frame of parsed names, as made by ts_parse_names(): the
 # columns id, genus_hybrid_sign, genus_name, species_hybrid_sign,
@@ -86,10 +80,10 @@
 # Fuzzy matching uses base adist() (Levenshtein distance); a pair is a fuzzy
 # match when the distance is <= max_dist.
 
-# Collapse internal/leading/trailing spaces (matchnames `cleanspaces`). Needed
+# Collapse internal, leading and trailing spaces. Needed
 # because `query` and `ref` can be parsed data frames edited by the user, whose
 # fields may contain stray spaces (test-legacy-behaviors.R).
-.ts_cleanspaces <- function(x) {
+.ts_clean_spaces <- function(x) {
   gsub("^ +| +$", "", gsub(" {2,}", " ", x, perl = TRUE), perl = TRUE)
 }
 
@@ -97,7 +91,7 @@
 # (ICN Art. 60-61 variants): ae/oe -> e, y -> i, ph -> f, rh -> r, th -> t and
 # a final ii -> i. `x` must already be depunctuated (lower-case ASCII), so e.g.
 # "sylvestris" and "silvestris" both become "silvestris".
-.ts_orthfold <- function(x) {
+.ts_fold_orthography <- function(x) {
   x <- gsub("ae|oe", "e", x, perl = TRUE)
   x <- gsub("ii$", "i", x, perl = TRUE)
   x <- gsub("y", "i", x, fixed = TRUE)
@@ -106,10 +100,10 @@
   gsub("th", "t", x, fixed = TRUE)
 }
 
-# Take the fields matchnames needs from a data frame of parsed names and clean
-# them (read_data lines 154-158): cleanspaces; missing values become "". The
-# original also blanked the strings NULL and \N (SQL-dump nulls); that is not
-# done here, as a real value such as an author "NULL" must be kept (#173).
+# Take the fields the matcher needs from a data frame of parsed names and clean
+# them: collapse spaces, and turn missing values into "". The strings "NULL"
+# and "\N" (SQL-dump nulls) are kept, as a real value such as an author
+# "NULL" must not be erased (#173).
 .ts_clean_fields <- function(parsed) {
   assertthat::assert_that(
     inherits(parsed, "data.frame"),
@@ -126,7 +120,7 @@
   field <- function(x) {
     x <- as.character(x)
     x[is.na(x)] <- ""
-    .ts_cleanspaces(enc2utf8(x))
+    .ts_clean_spaces(enc2utf8(x))
   }
   list(
     id = enc2utf8(as.character(parsed$id)),
@@ -141,7 +135,7 @@
 }
 
 # The orthographic-variant keys of the records whose epithets contain a letter
-# group that .ts_orthfold() changes; all other records have the same key as
+# group that .ts_fold_orthography() changes; all other records have the same key as
 # `out`, their punct / canon key
 .ts_orth_key <- function(out, f, method) {
   i <- grep(
@@ -151,22 +145,22 @@
   if (method == "orthvar") {
     out[i] <- paste0(
       .ts_depunct(paste0(f$genus_sign, f$genus, f$species_sign))[i],  # nolint: object_usage_linter.
-      .ts_orthfold(.ts_depunct(f$epithet[i])),
+      .ts_fold_orthography(.ts_depunct(f$epithet[i])),
       .ts_depunct(f$rank[i]),
-      .ts_orthfold(.ts_depunct(f$infra_epithet[i])),
+      .ts_fold_orthography(.ts_depunct(f$infra_epithet[i])),
       .ts_depunct(f$author[i])
     )
   } else {
     out[i] <- paste0(
       .ts_depunct(f$genus[i]),  # nolint: object_usage_linter.
-      .ts_orthfold(.ts_depunct(f$epithet[i])),
-      .ts_orthfold(.ts_depunct(f$infra_epithet[i]))
+      .ts_fold_orthography(.ts_depunct(f$epithet[i])),
+      .ts_fold_orthography(.ts_depunct(f$infra_epithet[i]))
     )
   }
   out
 }
 
-# Take the fields matchnames needs from a data frame of parsed names.
+# Take the fields the matcher needs from a data frame of parsed names.
 # Returns a list of equal-length vectors plus `key(method)`, which computes
 # (and memoizes) the comparison key for a match method only when first asked
 # for, so a method no query ever reaches costs nothing.
@@ -177,7 +171,7 @@
   name_only <- paste0(
     f$genus_sign, f$genus, f$species_sign, f$epithet, f$rank, f$infra_epithet
   )
-  exact <- .ts_cleanspaces(paste(
+  exact <- .ts_clean_spaces(paste(
     f$genus_sign, f$genus, f$species_sign, f$epithet, f$rank, f$infra_epithet,
     author
   ))
@@ -307,7 +301,7 @@
 #' @importFrom stats setNames
 #' @importFrom utils adist
 #' @noRd
-.ts_matchnames <- function(query, ref, max_dist = 3,
+.ts_match_parsed <- function(query, ref, max_dist = 3,
                           match_canon = FALSE,
                           max_dist_genus = 0,
                           transpositions = FALSE, ref_keys = NULL) {
@@ -318,7 +312,10 @@
     max_dist_genus = as.numeric(max_dist_genus),
     transpositions = transpositions
   )
-  # Exact and rule-based stages, most certain first
+  # Matching runs in stages, most certain first. Each stage is one rule: it
+  # tries only the queries still unmatched (`m$pending`), and the ones it
+  # matches get their match type and leave `m$pending`.
+  # Exact and rule-based stages
   .ts_stage_same_key(m, "exact", "exact")
   .ts_stage_same_key(m, "punct", "punct")
   .ts_stage_vs_punct(m, "basionym", "basionym")
@@ -330,14 +327,14 @@
   .ts_stage_same_key(m, "rank", "rank")
   .ts_stage_same_key(m, "orthvar", "orthvar")
 
-  .ts_stages_canon_fuzzy(m, match_canon)
+  .ts_stages_canon_and_fuzzy(m, match_canon)
 
   .ts_assemble(m)
 }
 
 # The stages after the rule-based ones: canonical-name matches (if allowed) and
 # fuzzy matches, for what is still unmatched
-.ts_stages_canon_fuzzy <- function(m, match_canon) {
+.ts_stages_canon_and_fuzzy <- function(m, match_canon) {
   qrec <- m$query
   rrec <- m$ref
   # auct.: only a canonical-form match is allowed, else no_match
@@ -355,9 +352,9 @@
   others <- m$pending[!qrec$auct[m$pending]]
   others <- others[qrec$genus[others] %in% rrec$genus]
   canon <- others[qrec$no_auth[others]]
-  if (length(canon)) .ts_stage_canonfuzzy(m, canon)
+  if (length(canon)) .ts_stage_fuzzy_canon(m, canon)
   whole <- others[!qrec$no_auth[others]]
-  if (length(whole)) .ts_stage_allfuzzy(m, whole)
+  if (length(whole)) .ts_stage_fuzzy_whole(m, whole)
 
   # Optional canonical-form match for anything still unmatched
   others <- m$pending[!qrec$auct[m$pending]]
@@ -371,7 +368,7 @@
   # Genus-level fuzzy matching for queries whose genus is not in the reference
   others <- m$pending[!qrec$auct[m$pending]]
   others <- others[!qrec$genus[others] %in% rrec$genus]
-  if (m$max_dist_genus > 0 && length(others)) .ts_stage_genusfuzzy(m, others)
+  if (m$max_dist_genus > 0 && length(others)) .ts_stage_fuzzy_genus(m, others)
 }
 
 # ---- Matching state and stages -----------------------------------------------
@@ -529,7 +526,7 @@
 # canonical name are returned ("canonical"); failing that, those whose
 # canonical name differs only by Latin spelling variants ("orthvar");
 # failing that, all within max_dist ("fuzzy_canonical").
-.ts_stage_canonfuzzy <- function(m, idx) {
+.ts_stage_fuzzy_canon <- function(m, idx) {
   rcf <- m$ref$key("canon")
   qcf <- m$query$key("canon")
   orth <- NULL # canonical orthvar keys, built when first needed
@@ -564,7 +561,7 @@
 }
 
 # Stage: every same-genus ref within max_dist of the whole (depunctuated) name
-.ts_stage_allfuzzy <- function(m, idx) {
+.ts_stage_fuzzy_whole <- function(m, idx) {
   rpunct <- m$ref$key("punct")
   qpunct <- m$query$key("punct")
   for (qi in idx) {
@@ -585,7 +582,7 @@
 # stages (author-less queries on the canonical name, others on the whole name),
 # with the total distance, genus edits included, limited by `max_dist`. Match
 # type "fuzzy_genus".
-.ts_stage_genusfuzzy <- function(m, idx) {
+.ts_stage_fuzzy_genus <- function(m, idx) {
   ref_genera <- unique(m$ref$genus)
   ref_genera_key <- .ts_depunct(ref_genera)  # nolint: object_usage_linter.
   keys <- list(
@@ -664,32 +661,30 @@
 }
 
 # ---- R/parse_helpers.R
-# Pure-R reimplementation of taxon-tools `parsenames`
+# Name parsing: split a scientific name string into genus, epithet,
+# infraspecific rank, infraspecific epithet and author.
 #
 # Copyright (c) Cam Webb, 2018 (taxon-tools, GPL-3), and Joel Nitta, 2026.
-# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md).
+# This file is part of taxastand, licensed under GPL-3 (see LICENSE.md). The
+# parsing pattern and its checks were ported from taxon-tools and have since
+# been changed and extended here.
 #
-# Originally ported from the gawk script `parsenames` in taxon-tools v1.3.0
-# (camwebb/taxon-tools, upstream commit 8f8b5e2). Strict fidelity to it is
-# NOT a goal: taxastand aims to be
-# accurate, fast, and flexible, so this code may diverge from the original.
-# Non-ASCII characters in the original
-# regexes are written here as \u escapes so this source stays ASCII/portable;
-# see the inline comments for the literal character each escape represents.
+# Non-ASCII characters in the regexes are written as \u escapes so this source
+# stays ASCII and portable; the inline comments say which character each
+# escape stands for.
 #
 # The main parsing regex is applied with perl = TRUE: PCRE's greedy
-# left-to-right matching reproduces gawk's capture-group assignment for this
-# (intentionally ambiguous) pattern, whereas R's TRE engine assigns the groups
+# left-to-right matching assigns the capture groups as intended for this
+# (intentionally ambiguous) pattern, whereas R's TRE engine assigns them
 # differently. The "(*UCP)" verb keeps POSIX classes such as [:alnum:]
-# Unicode-aware (so accented author names are captured, as under gawk's locale).
-# Input is normalized to UTF-8 first.
-
-# The regex accepts the ligature \ufb02 in epithets and e-diaeresis in genus
-# names, as the original did (no reason is recorded upstream); both parse
-# correctly and are pinned in test-legacy-behaviors.R.
+# Unicode-aware, so accented author names are captured. Input is normalized to
+# UTF-8 first.
 #
-# Character classes reused below, written to avoid backslash-in-bracket
-# ambiguity between gawk and TRE (hyphen placed last = literal hyphen):
+# The regex accepts the ligature \ufb02 in epithets and e-diaeresis in genus
+# names; both parse correctly and are pinned in test-legacy-behaviors.R.
+#
+# Character classes reused below put the hyphen last, so it is a literal
+# hyphen in both PCRE and TRE:
 #   \u00d7 = MULTIPLICATION SIGN (hybrid mark), \u00eb = e-diaeresis,
 #   \ufb02 = LATIN SMALL LIGATURE FL, \u2019 = RIGHT SINGLE QUOTATION MARK
 
@@ -723,7 +718,7 @@
   "|d['\u2019]|d (?=[[:upper:]])|(?:auctt?|hort)\\.)"
 )
 
-# The single large parsing regex (parsenames line 61). Groups:
+# The single large parsing regex. Groups:
 #   1 genus hybrid | 2 genus | 3 species hybrid | 4 species |
 #   5 infraspecific rank | 6 infraspecific epithet | 7 author string
 .ts_parse_re <- paste0(
@@ -742,7 +737,7 @@
   "\u0327 \u0326 \u0303 \u030a \u0302 -]+)?$"
 )
 
-# Per-field validation regexes (parsenames lines 94-99)
+# Per-field validation regexes: a name fails to parse if any part does not fit
 .ts_valid_genus_sign <- "^[\u00d7xX]?$"
 .ts_valid_genus <- "^[A-Z][a-z\u00eb-]+$"
 .ts_valid_species_sign <- "^[\u00d7xX]?$"
@@ -750,8 +745,8 @@
 .ts_valid_rank <- "^([a-z]+\\.?|\\[infrasp\\.unranked\\])?$"
 .ts_valid_infra_epithet <- "^([a-z\ufb02-][a-z\ufb02_-]+)?$"
 
-# Open-nomenclature qualifier tokens (not part of taxon-tools; taxastand
-# extension, opt-in via `strip_qualifiers`). Matches whole tokens only, via
+# Open-nomenclature qualifier tokens (an opt-in extension, via
+# `strip_qualifiers`). Matches whole tokens only, via
 # zero-width lookaround on surrounding whitespace/string boundaries, so
 # words that merely contain these substrings (e.g. "affine") are untouched.
 # `cf.`/`aff.` are open nomenclature (ON) qualifiers as reviewed by Sigovini,
@@ -875,7 +870,7 @@
 #' @return Data frame with the columns in `.ts_name_parts`.
 #' @keywords internal
 #' @noRd
-.ts_parsenames <- function(names, strip_qualifiers = FALSE) {
+.ts_parse_name_strings <- function(names, strip_qualifiers = FALSE) {
   name <- enc2utf8(names)
 
   # Optional taxastand extension: strip open-nomenclature qualifiers before
@@ -885,24 +880,23 @@
   }
 
   # A slash separates people in an author string ("Smith/Jones"): make it a
-  # space, before the whitespace clean-up below (the original deleted it,
-  # which fused the two authors)
+  # space, before the whitespace clean-up below (deleting it would fuse the
+  # two authors)
   name <- gsub("/", " ", name, fixed = TRUE)
 
-  # Main-block preprocessing (parsenames lines 14-18)
+  # Collapse and trim spaces, and write "ssp." as "subsp."
   name <- gsub(" {2,}", " ", name, perl = TRUE)
   name <- gsub("( +$|^ +)", "", name, perl = TRUE)
   name <- gsub(" ssp. ", " subsp. ", name, fixed = TRUE)
 
-  # parse_taxon_name: clean characters that cannot be part of a name (lines
-  # 54-56): inverted question mark and double quotes are removed, a
-  # non-breaking space becomes a space and an em dash a hyphen (the upstream
-  # source links an issue about these in a names-resolver)
+  # Clean characters that cannot be part of a name: an inverted question mark
+  # and double quotes are removed, a non-breaking space becomes a space and an
+  # em dash a hyphen
   name <- gsub("[\u00bf\"]", "", name, perl = TRUE) # remove \u00bf and "
   name <- gsub("\u00a0", " ", name, fixed = TRUE) # non-breaking space -> space
   name <- gsub("\u2014", "-", name, fixed = TRUE) # em dash -> hyphen
 
-  # The big anchored parse regex (line 61); perl = TRUE to match gawk captures.
+  # The big anchored parse regex.
   # The seven capture groups are the parts of the name; a group that did not
   # take part in the match, or a name that did not match, gives "".
   m <- regexpr(.ts_parse_re, name, perl = TRUE)
@@ -913,7 +907,7 @@
   })
   matched <- m > 0L
 
-  # Fix-ups (lines 65, 73-78): spaces before a separator are dropped, and a
+  # Fix-ups: spaces before a separator are dropped, and a
   # lone x is the hybrid sign
   parts[1:6] <- lapply(parts[1:6], function(x) {
     x <- sub(" +$", "", x, perl = TRUE)
@@ -932,7 +926,7 @@
   as.data.frame(parsed, stringsAsFactors = FALSE)
 }
 
-# Validation (test = 1; lines 87-101). A name fails if it did not match, any
+# Validation. A name fails if it did not match, any
 # field regex fails, or the depuncted re-made string differs from the input.
 # `parts` is a list of the seven fields as character vectors ("" if empty).
 .ts_parse_failed <- function(parts, name, matched) {
@@ -2592,7 +2586,7 @@ ts_match_names <- function(
   if (!is.null(variants)) {
     parsed_all <- rbind(query_parsed_df, variants$parsed)
   }
-  results <- .ts_matchnames(  # nolint: object_usage_linter.
+  results <- .ts_match_parsed(  # nolint: object_usage_linter.
     query = parsed_all,
     ref = ref_prep$parsed,
     ref_keys = ref_prep$keys,
@@ -2805,7 +2799,7 @@ ts_match_names <- function(
 .ts_autonym_key <- function(genus, epithet) {
   genus[is.na(genus)] <- ""
   epithet[is.na(epithet)] <- ""
-  paste0(.ts_depunct(genus), .ts_orthfold(.ts_depunct(epithet)))  # nolint: object_usage_linter.
+  paste0(.ts_depunct(genus), .ts_fold_orthography(.ts_depunct(epithet)))  # nolint: object_usage_linter.
 }
 
 # Keys (see .ts_autonym_key()) of the genus and species of the autonyms in the
@@ -2824,7 +2818,7 @@ ts_match_names <- function(
   infra[is.na(infra)] <- ""
   epithet[is.na(epithet)] <- ""
   same <- nzchar(infra) &
-    .ts_orthfold(.ts_depunct(epithet)) == .ts_orthfold(.ts_depunct(infra))  # nolint: object_usage_linter.
+    .ts_fold_orthography(.ts_depunct(epithet)) == .ts_fold_orthography(.ts_depunct(infra))  # nolint: object_usage_linter.
   unique(.ts_autonym_key(genus[same], epithet[same]))
 }
 
@@ -3039,7 +3033,7 @@ ts_parse_names <- function(
   taxa_tbl <- ts_make_name_df(taxa)
 
   # Parse names
-  parsed_names <- .ts_parsenames(taxa_tbl$name, strip_qualifiers)  # nolint: object_usage_linter.
+  parsed_names <- .ts_parse_name_strings(taxa_tbl$name, strip_qualifiers)  # nolint: object_usage_linter.
   parsed_names$id <- taxa_tbl$id
   parsed_names$fail <- rowSums(!is.na(parsed_names[, .ts_name_parts])) == 0
   parsed_names <- .ts_drop_unparsed(
@@ -4235,7 +4229,7 @@ subset_rank_columns <- function() {
 #'
 #' @param taxa Character vector; taxon names to be parsed by
 #' \code{\link{ts_parse_names}()} (via the internal pure-R parsing engine,
-#' `.ts_parsenames()`). Missing values not allowed. Must all be unique.
+#' `.ts_parse_name_strings()`). Missing values not allowed. Must all be unique.
 #'
 #' @return Dataframe with two columns: `id` and `name`
 #' @keywords internal

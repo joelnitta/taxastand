@@ -14,8 +14,8 @@ ts_make_name_df(taxa)
 
   Character vector; taxon names to be parsed by
   [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md)
-  (via the internal pure-R parsing engine, `.ts_parsenames()`). Missing
-  values not allowed. Must all be unique.
+  (via the internal pure-R parsing engine, `.ts_parse_name_strings()`).
+  Missing values not allowed. Must all be unique.
 
 ## Value
 
