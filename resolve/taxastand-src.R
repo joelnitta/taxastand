@@ -1571,9 +1571,9 @@ hierarchy_columns <- function() {
 #' `"col"`, `"gbif"`, `"ncbi"`, `"ott"`, `"fb"` and `"slb"` are Parquet files
 #' of the [taxadb](https://docs.ropensci.org/taxadb/) snapshots).
 #' Those seven sources are downloaded from data.source.coop, a site that
-#' taxastand
-#' does not control; if it is down, `"wfo"`, `"ppg"`, `url` and `file` still
-#' work (a Parquet file can be downloaded by hand and given as `file`).
+#' taxastand does not control; if it is down, `"wfo"`, `"ppg"`, `url` and
+#' `file` still work (a Parquet file can be downloaded by hand and given as
+#' `file`).
 #' The NCBI Taxonomy (`"ncbi"`) is filtered: only scientific names and their
 #' synonyms are kept, and common names, acronyms, BLAST names, type material
 #' and the "authority" entries (which repeat a name with its author) are
@@ -1662,12 +1662,18 @@ hierarchy_columns <- function() {
 #'
 #' @examplesIf interactive()
 #' # Download a named source, which needs internet, and keep only one family.
-#' The
-#' # file goes to a temporary folder unless you give `cache_dir`, where it is
-#' # kept so it is not downloaded again next time.
+#' # The file goes to a temporary folder unless you give `cache_dir`, where it
+#' # is kept so it is not downloaded again next time.
 #' ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
 #'
 #' # A direct HTTPS link to a file works too, with the `url` argument
+#' ref <- ts_load_ref(
+#'   url = paste0(
+#'     "https://raw.githubusercontent.com/pteridogroup/ppg/v2.1.0/",
+#'     "data/ppg.csv"
+#'   ),
+#'   taxon = "Polypodiaceae"
+#' )
 ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
                         cache_dir = NULL, taxon = NULL, rank = NULL,
                         col_map = NULL,
@@ -1926,6 +1932,14 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 # given). With the duckdb package and a `taxon`, only the rows that
 # ts_subset_ref() will keep are read (it is still run afterwards, so the result
 # is the same); otherwise nanoparquet reads the whole file.
+#
+# Which reader is used:
+#   - neither package installed: error
+#   - duckdb and `taxon` given: duckdb, filtering while it reads (if it cannot
+#     filter, e.g. the file has no columns for higher ranks, it gives NULL)
+#   - nanoparquet installed: nanoparquet, which reads the whole file (also the
+#     fallback when duckdb gave NULL)
+#   - only duckdb installed: duckdb reads the whole file
 .ts_read_parquet <- function(path, keep = NULL, taxon = NULL, rank = NULL) {
   have_np <- .ts_have_package("nanoparquet")
   have_duck <- .ts_have_package("duckdb") && .ts_have_package("DBI")
@@ -3811,8 +3825,7 @@ print.ts_ref_sources <- function(x, ...) {
 }
 
 # The taxadb snapshots (https://docs.ropensci.org/taxadb/) are Parquet files,
-# one
-# per provider, in a public folder of data.source.coop. Each version of the
+# one per provider, in a public folder of data.source.coop. Each version of the
 # snapshots has a `manifest.csv` that describes the files.
 .ts_taxadb_base <- "https://data.source.coop/cboettig/taxadb/"
 

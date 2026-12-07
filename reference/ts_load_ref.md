@@ -187,18 +187,24 @@ write.csv(
   row.names = FALSE
 )
 ts_load_ref(file = f, version = "example")
-#> Loaded 2 names from /tmp/RtmpcW1cIu/file1ba263b1773.csv (version example).
+#> Loaded 2 names from /tmp/Rtmpz6ntyy/file1ba6129098f8.csv (version example).
 #>   taxonID acceptedNameUsageID taxonomicStatus               scientificName
 #> 1       1                   1        accepted        Polypodium vulgare L.
 #> 2       2                   1         synonym Polypodium rotundatum Willd.
 
 if (FALSE) { # interactive()
 # Download a named source, which needs internet, and keep only one family.
-The
-# file goes to a temporary folder unless you give `cache_dir`, where it is
-# kept so it is not downloaded again next time.
+# The file goes to a temporary folder unless you give `cache_dir`, where it
+# is kept so it is not downloaded again next time.
 ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
 
 # A direct HTTPS link to a file works too, with the `url` argument
+ref <- ts_load_ref(
+  url = paste0(
+    "https://raw.githubusercontent.com/pteridogroup/ppg/v2.1.0/",
+    "data/ppg.csv"
+  ),
+  taxon = "Polypodiaceae"
+)
 }
 ```
