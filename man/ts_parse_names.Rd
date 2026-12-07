@@ -8,7 +8,7 @@ ts_parse_names(
   taxa,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
   quiet = FALSE,
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE
 )
 }
@@ -25,14 +25,15 @@ be issued. Superseded by the option \code{taxastand.verbosity} (see
 \code{\link{taxastand-package}}), which also works for
 \code{\link{ts_match_names}()} and \code{\link{ts_resolve_names}()}.}
 
-\item{strip_qualifiers}{Logical; if \code{TRUE}, remove standalone
+\item{strip_qualifiers}{Logical; if \code{TRUE} (default), remove standalone
 open-nomenclature qualifiers (\code{cf.} and \code{aff.}, as reviewed by Sigovini,
 Keppel, and Tagliapietra (2016); see References) from names before
 parsing, so e.g. \code{"Tectaria cf. crenata"} parses the same as \code{"Tectaria crenata"} instead of mis-capturing the qualifier as the specific epithet.
 Also strips \code{s.l.}/\verb{sensu lato} and \code{s.str.}/\verb{sensu stricto}, an older,
 separate circumscription convention not covered by that review but
-included here as a taxastand extension. Default: \code{FALSE}, to preserve
-prior behavior.}
+included here as a taxastand extension. Without this, a qualifier is read as
+part of the name: \code{"Tectaria cf. crenata"} gets the epithet \code{cf} and the
+author \verb{. crenata}. Set to \code{FALSE} to keep the names as written.}
 
 \item{exclude_placeholders}{Logical; if \code{TRUE} (default), names that are
 placeholders for an identification that stopped above species rank (\code{sp.},
@@ -75,8 +76,9 @@ options(ts_tbl_out = TRUE)
 ts_parse_names("Foogenus x barspecies var. foosubsp (L.) F. Bar")
 ts_parse_names("Crepidomanes minutum (Blume) K. Iwats.")
 
-# Strip an open-nomenclature qualifier before parsing
-ts_parse_names("Tectaria cf. crenata", strip_qualifiers = TRUE)
+# Open-nomenclature qualifiers are stripped before parsing by default
+ts_parse_names("Tectaria cf. crenata")
+ts_parse_names("Tectaria cf. crenata", strip_qualifiers = FALSE)
 
 }
 \references{

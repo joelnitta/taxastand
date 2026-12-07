@@ -208,7 +208,7 @@
 #' `s.str.`/`sensu stricto`) from names before parsing. See
 #' \code{\link{ts_parse_names}()} and its References section. Only has an
 #' effect when `query`/`reference` is a character vector; ignored if
-#' already-parsed data.frames are passed in. Default: `FALSE`.
+#' already-parsed data.frames are passed in. Default: `TRUE`.
 #' @param exclude_placeholders Logical; exclude placeholder names such as
 #' `"Genus sp."` or `"Genus indet."` (identification stopped above species
 #' rank) with a warning, instead of matching them as if they were species. See
@@ -312,7 +312,7 @@ ts_match_names <- function(
   match_autonyms_exclude = NULL,
   simple = FALSE,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE,
   collapse_infra = NULL,
   collapse_infra_exclude = NULL,

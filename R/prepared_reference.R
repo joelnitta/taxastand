@@ -21,7 +21,7 @@
 #'   `ref`); a character vector only for the former.
 #' @param strip_qualifiers Logical; remove standalone open-nomenclature
 #'   qualifiers (`cf.`, `aff.`, ...) from the reference names before parsing.
-#'   See \code{\link{ts_parse_names}()}. Default: `FALSE`. The setting used
+#'   See \code{\link{ts_parse_names}()}. Default: `TRUE`. The setting used
 #'   here applies to the reference; the `strip_qualifiers` argument of the
 #'   matching functions then applies to the query only.
 #' @return A `ts_reference` object.
@@ -33,7 +33,7 @@
 #' # Reuse for several calls
 #' ts_match_names("Gonocormus minutum", ref, simple = TRUE)
 #' ts_resolve_names("Gonocormus minutum", ref)
-ts_optimize_ref <- function(ref, strip_qualifiers = FALSE) {
+ts_optimize_ref <- function(ref, strip_qualifiers = TRUE) {
   assertthat::assert_that(assertthat::is.flag(strip_qualifiers))
   taxonomy <- NULL
   if (inherits(ref, "data.frame")) {
@@ -85,7 +85,7 @@ print.ts_reference <- function(x, ...) {
 #                         key(method) fills `keys` (the pool-wide key vectors,
 #                         extended batch by batch as they are asked for)
 .ts_new_reference <- function(
-  names, strip_qualifiers = FALSE,
+  names, strip_qualifiers = TRUE,
   taxonomy = NULL
 ) {
   genus_key <- .ts_raw_genus_key(names)

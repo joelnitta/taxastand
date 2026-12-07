@@ -4,7 +4,7 @@
 \alias{ts_optimize_ref}
 \title{Prepare a reference for repeated matching}
 \usage{
-ts_optimize_ref(ref, strip_qualifiers = FALSE)
+ts_optimize_ref(ref, strip_qualifiers = TRUE)
 }
 \arguments{
 \item{ref}{Character vector of reference names (with authors), or a
@@ -15,7 +15,7 @@ dataframe of taxonomic data in Darwin Core format (see
 
 \item{strip_qualifiers}{Logical; remove standalone open-nomenclature
 qualifiers (\code{cf.}, \code{aff.}, ...) from the reference names before parsing.
-See \code{\link{ts_parse_names}()}. Default: \code{FALSE}. The setting used
+See \code{\link{ts_parse_names}()}. Default: \code{TRUE}. The setting used
 here applies to the reference; the \code{strip_qualifiers} argument of the
 matching functions then applies to the query only.}
 }

@@ -16,7 +16,7 @@ ts_match_names(
   match_autonyms_exclude = NULL,
   simple = FALSE,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE,
   collapse_infra = NULL,
   collapse_infra_exclude = NULL,
@@ -86,7 +86,7 @@ open-nomenclature qualifiers (\code{cf.}, \code{aff.}, \code{s.l.}/\verb{sensu l
 \code{s.str.}/\verb{sensu stricto}) from names before parsing. See
 \code{\link{ts_parse_names}()} and its References section. Only has an
 effect when \code{query}/\code{reference} is a character vector; ignored if
-already-parsed data.frames are passed in. Default: \code{FALSE}.}
+already-parsed data.frames are passed in. Default: \code{TRUE}.}
 
 \item{exclude_placeholders}{Logical; exclude placeholder names such as
 \code{"Genus sp."} or \code{"Genus indet."} (identification stopped above species
