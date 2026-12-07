@@ -75,8 +75,11 @@ exception).
 \item Tidies values: \code{taxonomicStatus} is lower-cased and trimmed, empty
 strings become \code{NA}, and rows with no name and exact duplicate rows are
 removed. A missing \code{taxonID} (some databases give none to synonyms) is
-replaced by a made-up unique one, such as \code{"taxastand:17"}, because
-\code{\link{ts_resolve_names}()} needs every name to have an ID.
+replaced by a made-up unique one built from the accepted name's ID and
+the name, such as \code{"taxastand:17:Foogenus barspecies Willd."}, because
+\code{\link{ts_resolve_names}()} needs every name to have an ID. It does
+not depend on the row, so a name gets the same ID in any subset of the
+table.
 }
 
 There is no controlled vocabulary for taxonomic ranks, and databases differ
