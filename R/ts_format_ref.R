@@ -24,7 +24,7 @@
 #'    strings become `NA`, and rows with no name and exact duplicate rows are
 #'    removed. A missing `taxonID` (some databases give none to synonyms) is
 #'    replaced by a made-up unique one built from the accepted name's ID and
-#'    the name, such as `"taxastand:17:Foogenus barspecies Willd."`, because
+#'    the name, such as `"taxastand:17:Foogenus_barspecies_Willd."`, because
 #'    \code{\link{ts_resolve_names}()} needs every name to have an ID. It does
 #'    not depend on the row, so a name gets the same ID in any subset of the
 #'    table.
@@ -146,7 +146,8 @@ ts_format_ref <- function(
 # Some databases give no ID to synonyms. Resolving needs every name to have
 # one, so make up IDs for these from the content of the row, not its position,
 # so that the same name gets the same ID in any subset of the table (or in
-# another version of it): "taxastand:<acceptedNameUsageID>:<scientificName>".
+# another version of it): "taxastand:<acceptedNameUsageID>:<scientificName>",
+# with the spaces of the name replaced by "_".
 # If two rows would get the same ID, the later ones get a suffix ("-2", ...).
 .ts_fill_missing_ids <- function(out) {
   id <- out$taxonID
@@ -157,7 +158,7 @@ ts_format_ref <- function(
   acc <- out$acceptedNameUsageID[no_id]
   made_up <- paste0(
     "taxastand:", ifelse(is.na(acc), "", paste0(acc, ":")),
-    out$scientificName[no_id]
+    gsub("\\s+", "_", out$scientificName[no_id])
   )
   n <- stats::ave(seq_along(made_up), made_up, FUN = seq_along)
   made_up[n > 1] <- paste0(made_up[n > 1], "-", n[n > 1])

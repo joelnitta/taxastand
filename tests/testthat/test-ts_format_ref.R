@@ -147,7 +147,7 @@ test_that("missing taxonIDs get made-up unique ones and resolve", {
   expect_identical(nrow(res), 2L)
   expect_false(anyNA(res$taxonID))
   expect_identical(res$taxonID[1], "A:1")
-  expect_identical(res$taxonID[2], "taxastand:A:1:Foo baz Willd.")
+  expect_identical(res$taxonID[2], "taxastand:A:1:Foo_baz_Willd.")
   expect_identical(
     ts_resolve_names("Foo baz Willd.", res)$resolved_name, "Foo bar L."
   )
@@ -233,6 +233,6 @@ test_that("rows that would get the same made-up ID get a suffix", {
   )
   res <- ts_format_ref(x)
   expect_identical(
-    res$taxonID, c("taxastand:1:Foo bar", "taxastand:1:Foo bar-2")
+    res$taxonID, c("taxastand:1:Foo_bar", "taxastand:1:Foo_bar-2")
   )
 })

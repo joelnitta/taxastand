@@ -76,7 +76,7 @@ exception).
 strings become \code{NA}, and rows with no name and exact duplicate rows are
 removed. A missing \code{taxonID} (some databases give none to synonyms) is
 replaced by a made-up unique one built from the accepted name's ID and
-the name, such as \code{"taxastand:17:Foogenus barspecies Willd."}, because
+the name, such as \code{"taxastand:17:Foogenus_barspecies_Willd."}, because
 \code{\link{ts_resolve_names}()} needs every name to have an ID. It does
 not depend on the row, so a name gets the same ID in any subset of the
 table.
