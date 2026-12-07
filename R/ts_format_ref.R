@@ -23,8 +23,11 @@
 #' 5. Tidies values: `taxonomicStatus` is lower-cased and trimmed, empty
 #'    strings become `NA`, and rows with no name and exact duplicate rows are
 #'    removed. A missing `taxonID` (some databases give none to synonyms) is
-#'    replaced by a made-up unique one, such as `"taxastand:17"`, because
-#'    \code{\link{ts_resolve_names}()} needs every name to have an ID.
+#'    replaced by a made-up unique one built from the accepted name's ID and
+#'    the name, such as `"taxastand:17:Foogenus_barspecies_Willd."`, because
+#'    \code{\link{ts_resolve_names}()} needs every name to have an ID. It does
+#'    not depend on the row, so a name gets the same ID in any subset of the
+#'    table.
 #'
 #' There is no controlled vocabulary for taxonomic ranks, and databases differ
 #' in how many infraspecific ranks they use. Rows are therefore dropped using a
@@ -134,15 +137,33 @@ ts_format_ref <- function(
   cols <- c(required, "taxonRank", .ts_hierarchy_columns())
   out <- ref[, union(intersect(cols, colnames(ref)), keep_cols), drop = FALSE]
   out <- out[!duplicated(out), , drop = FALSE]
-  # Some databases give no ID to synonyms. Resolving needs every name to have
-  # one, so make up unique IDs for these.
-  no_id <- is.na(out$taxonID)
-  if (any(no_id)) {
-    out$taxonID[no_id] <- paste0("taxastand:", seq_len(nrow(out))[no_id])
-  }
+  out$taxonID <- .ts_fill_missing_ids(out)
   rownames(out) <- NULL
   if (!is.null(source)) attr(out, "ts_source") <- source
   out
+}
+
+# Some databases give no ID to synonyms. Resolving needs every name to have
+# one, so make up IDs for these from the content of the row, not its position,
+# so that the same name gets the same ID in any subset of the table (or in
+# another version of it): "taxastand:<acceptedNameUsageID>:<scientificName>",
+# with the spaces of the name replaced by "_".
+# If two rows would get the same ID, the later ones get a suffix ("-2", ...).
+.ts_fill_missing_ids <- function(out) {
+  id <- out$taxonID
+  no_id <- is.na(id)
+  if (!any(no_id)) {
+    return(id)
+  }
+  acc <- out$acceptedNameUsageID[no_id]
+  made_up <- paste0(
+    "taxastand:", ifelse(is.na(acc), "", paste0(acc, ":")),
+    gsub("\\s+", "_", out$scientificName[no_id])
+  )
+  n <- stats::ave(seq_along(made_up), made_up, FUN = seq_along)
+  made_up[n > 1] <- paste0(made_up[n > 1], "-", n[n > 1])
+  id[no_id] <- made_up
+  id
 }
 
 # Empty strings are missing values; drop the rows with no name, and put the

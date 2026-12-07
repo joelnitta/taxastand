@@ -147,7 +147,7 @@ test_that("missing taxonIDs get made-up unique ones and resolve", {
   expect_identical(nrow(res), 2L)
   expect_false(anyNA(res$taxonID))
   expect_identical(res$taxonID[1], "A:1")
-  expect_match(res$taxonID[2], "^taxastand:")
+  expect_identical(res$taxonID[2], "taxastand:A:1:Foo_baz_Willd.")
   expect_identical(
     ts_resolve_names("Foo baz Willd.", res)$resolved_name, "Foo bar L."
   )
@@ -208,4 +208,31 @@ test_that("ts_ranks_above_species() is exported and can be extended", {
     taxonRank = c("species", "cultivar group")
   )
   expect_identical(ts_format_ref(x, drop_ranks = ranks)$taxonID, "1")
+})
+
+test_that("made-up IDs do not depend on the other rows", {
+  x <- data.frame(
+    taxonID = c("1", NA, NA, "4"),
+    acceptedNameUsageID = c("1", "1", "4", "4"),
+    taxonomicStatus = c("accepted", "synonym", "synonym", "accepted"),
+    scientificName = c("Foo bar L.", "Foo baz Willd.", "Foo qux Sw.", "Foo quux")
+  )
+  full <- ts_format_ref(x)
+  part <- ts_format_ref(x[3:4, ])
+  expect_identical(full$taxonID[full$scientificName == "Foo qux Sw."],
+    part$taxonID[part$scientificName == "Foo qux Sw."]
+  )
+  expect_false(anyDuplicated(full$taxonID) > 0)
+})
+
+test_that("rows that would get the same made-up ID get a suffix", {
+  x <- data.frame(
+    taxonID = c(NA, NA), acceptedNameUsageID = c("1", "1"),
+    taxonomicStatus = "synonym", scientificName = c("Foo bar", "Foo bar"),
+    taxonRank = c("species", "variety")
+  )
+  res <- ts_format_ref(x)
+  expect_identical(
+    res$taxonID, c("taxastand:1:Foo_bar", "taxastand:1:Foo_bar-2")
+  )
 })
