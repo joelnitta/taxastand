@@ -15,12 +15,29 @@ test_that("Parsing works", {
   )
 })
 
-test_that("strip_qualifiers = FALSE (default) mis-parses open qualifiers", {
-  cf_parsed <- ts_parse_names("Tectaria cf. crenata", quiet = TRUE)
+test_that("qualifiers are stripped by default", {
+  expect_identical(
+    ts_parse_names(c("Tectaria cf. crenata", "Huperzia aff. liangshanica")),
+    ts_parse_names(
+      c("Tectaria cf. crenata", "Huperzia aff. liangshanica"),
+      strip_qualifiers = TRUE
+    )
+  )
+  parsed <- ts_parse_names("Tectaria cf. crenata")
+  expect_identical(parsed$specific_epithet, "crenata")
+  expect_true(is.na(parsed$author))
+})
+
+test_that("strip_qualifiers = FALSE mis-parses open qualifiers", {
+  cf_parsed <- ts_parse_names(
+    "Tectaria cf. crenata", strip_qualifiers = FALSE, quiet = TRUE
+  )
   expect_identical(cf_parsed$specific_epithet, "cf")
   expect_identical(cf_parsed$author, ". crenata")
 
-  aff_parsed <- ts_parse_names("Huperzia aff. liangshanica", quiet = TRUE)
+  aff_parsed <- ts_parse_names(
+    "Huperzia aff. liangshanica", strip_qualifiers = FALSE, quiet = TRUE
+  )
   expect_identical(aff_parsed$specific_epithet, "aff")
   expect_identical(aff_parsed$author, ". liangshanica")
 })

@@ -2,6 +2,15 @@
 
 ## Major changes
 
+* **Open-nomenclature qualifiers are stripped by default (#208).**
+  `strip_qualifiers` is now `TRUE` in `ts_parse_names()`, `ts_match_names()`,
+  `ts_resolve_names()` and `ts_optimize_ref()`. Before, `"Tectaria cf.
+  crenata"` was parsed with the epithet `cf` and the author `. crenata`, and so
+  could not match `Tectaria crenata`. The qualifiers are `cf.`, `aff.`,
+  `s.l.`/`sensu lato` and `s.str.`/`sensu stricto`. A name with a qualifier now
+  matches as if it had none, and the qualifier is not kept in the result. Use
+  `strip_qualifiers = FALSE` for the old behavior.
+
 * **Misapplied names are documented (#174).** `?ts_match_names` has a section on
   `auct.`, `sensu` and `non`: they are part of the author, so such a query does
   not match the name with the original author. A test covers it.

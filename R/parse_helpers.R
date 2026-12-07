@@ -208,11 +208,11 @@
 #' @param names Character vector of names.
 #' @param strip_qualifiers Logical; if `TRUE`, remove standalone
 #' open-nomenclature qualifier tokens (`cf.`, `aff.`, `s.l.`/`sensu lato`,
-#' `s.str.`/`sensu stricto`) before parsing. Off by default.
+#' `s.str.`/`sensu stricto`) before parsing. On by default.
 #' @return Data frame with the columns in `.ts_name_parts`.
 #' @keywords internal
 #' @noRd
-.ts_parse_name_strings <- function(names, strip_qualifiers = FALSE) {
+.ts_parse_name_strings <- function(names, strip_qualifiers = TRUE) {
   name <- enc2utf8(names)
 
   # Optional taxastand extension: strip open-nomenclature qualifiers before

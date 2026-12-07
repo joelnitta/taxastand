@@ -155,6 +155,17 @@ test_that("collapse_infra and collapse_infra_exclude still work as aliases", {
   )
 })
 
+test_that("an open qualifier is stripped by default and can be kept", {
+  ref <- c("Tectaria crenata", "Tectaria subvariolosa")
+  match_res <- ts_match_names("Tectaria cf. crenata", ref, simple = TRUE)
+  expect_identical(match_res$reference, "Tectaria crenata")
+  expect_identical(match_res$match_type, "exact")
+  kept <- ts_match_names(
+    "Tectaria cf. crenata", ref, strip_qualifiers = FALSE, simple = TRUE
+  )
+  expect_false(identical(kept$match_type, "exact"))
+})
+
 test_that("strip_qualifiers = TRUE resolves an open qualifier correctly", {
   match_res <- ts_match_names(
     query = "Tectaria cf. crenata",

@@ -12,15 +12,16 @@
 #' be issued. Superseded by the option `taxastand.verbosity` (see
 #' \code{\link{taxastand-package}}), which also works for
 #' \code{\link{ts_match_names}()} and \code{\link{ts_resolve_names}()}.
-#' @param strip_qualifiers Logical; if `TRUE`, remove standalone
+#' @param strip_qualifiers Logical; if `TRUE` (default), remove standalone
 #' open-nomenclature qualifiers (`cf.` and `aff.`, as reviewed by Sigovini,
 #' Keppel, and Tagliapietra (2016); see References) from names before
 #' parsing, so e.g. `"Tectaria cf. crenata"` parses the same as `"Tectaria
 #' crenata"` instead of mis-capturing the qualifier as the specific epithet.
 #' Also strips `s.l.`/`sensu lato` and `s.str.`/`sensu stricto`, an older,
 #' separate circumscription convention not covered by that review but
-#' included here as a taxastand extension. Default: `FALSE`, to preserve
-#' prior behavior.
+#' included here as a taxastand extension. Without this, a qualifier is read as
+#' part of the name: `"Tectaria cf. crenata"` gets the epithet `cf` and the
+#' author `. crenata`. Set to `FALSE` to keep the names as written.
 #' @param exclude_placeholders Logical; if `TRUE` (default), names that are
 #' placeholders for an identification that stopped above species rank (`sp.`,
 #' `spp.`, `indet.`, `stet.`, `inc.`, and the long forms of `indet.` and
@@ -60,14 +61,15 @@
 #' ts_parse_names("Foogenus x barspecies var. foosubsp (L.) F. Bar")
 #' ts_parse_names("Crepidomanes minutum (Blume) K. Iwats.")
 #'
-#' # Strip an open-nomenclature qualifier before parsing
-#' ts_parse_names("Tectaria cf. crenata", strip_qualifiers = TRUE)
+#' # Open-nomenclature qualifiers are stripped before parsing by default
+#' ts_parse_names("Tectaria cf. crenata")
+#' ts_parse_names("Tectaria cf. crenata", strip_qualifiers = FALSE)
 #'
 ts_parse_names <- function(
   taxa,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
   quiet = FALSE,
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE
 ) {
   assertthat::assert_that(

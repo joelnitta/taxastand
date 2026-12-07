@@ -78,7 +78,7 @@
 #' open-nomenclature qualifiers (`cf.`, `aff.`, `s.l.`/`sensu lato`,
 #' `s.str.`/`sensu stricto`) from names before parsing. See
 #' \code{\link{ts_parse_names}()} and its References section. Only has an
-#' effect when `query` is a character vector. Default: `FALSE`.
+#' effect when `query` is a character vector. Default: `TRUE`.
 #' @param exclude_placeholders Logical; exclude placeholder names such as
 #' `"Genus sp."` or `"Genus indet."` (identification stopped above species
 #' rank) with a warning, instead of matching them as if they were species. See
@@ -141,7 +141,7 @@ ts_resolve_names <- function(
   match_autonyms = FALSE,
   match_autonyms_exclude = NULL,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE,
   closest_only = FALSE,
   manual_match = NULL,
