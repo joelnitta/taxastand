@@ -482,6 +482,15 @@
   rank to the list, as in
   `c(ts_ranks_above_species(), "cultivar group")`.
 
+- **Made-up IDs for names without a `taxonID` are stable
+  ([\#216](https://github.com/joelnitta/taxastand/issues/216)).** They
+  were `taxastand:<row number>`, which changed with the subset or
+  version of the table. They are now
+  `taxastand:<acceptedNameUsageID>:<scientificName>` (spaces in the name
+  become `_`, and `-2`, `-3`, … are added for the rare rows that would
+  otherwise be the same), so a name gets the same ID in any subset. IDs
+  that you saved from an earlier version of taxastand no longer match.
+
 - The `id` column of
   [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md)
   (and `id_query` in

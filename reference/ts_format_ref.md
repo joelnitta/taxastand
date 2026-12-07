@@ -94,10 +94,12 @@ attribute if `source` was given.
 5.  Tidies values: `taxonomicStatus` is lower-cased and trimmed, empty
     strings become `NA`, and rows with no name and exact duplicate rows
     are removed. A missing `taxonID` (some databases give none to
-    synonyms) is replaced by a made-up unique one, such as
-    `"taxastand:17"`, because
+    synonyms) is replaced by a made-up unique one built from the
+    accepted name's ID and the name, such as
+    `"taxastand:17:Foogenus_barspecies_Willd."`, because
     [`ts_resolve_names()`](https://joelnitta.github.io/taxastand/reference/ts_resolve_names.md)
-    needs every name to have an ID.
+    needs every name to have an ID. It does not depend on the row, so a
+    name gets the same ID in any subset of the table.
 
 There is no controlled vocabulary for taxonomic ranks, and databases
 differ in how many infraspecific ranks they use. Rows are therefore
