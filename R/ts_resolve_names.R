@@ -269,7 +269,9 @@ ts_resolve_names <- function(
 # successes (a single match to an accepted name or to synonyms of one accepted
 # name) and the failures (everything else)
 .ts_resolve_matches <- function(match_results, ref_df) {
-  match_results_classified <- ts_classify_result(match_results)
+  # nolint start: object_usage_linter.
+  match_results_classified <- .ts_classify_result(match_results)
+  # nolint end
   match_results_classified <- match_results_classified[
     , c("query", "reference", "match_type", "dist", "match_side", "result_type")
   ]
