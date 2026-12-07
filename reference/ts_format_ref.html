@@ -60,7 +60,8 @@ used by <code><a href="ts_match_names.html">ts_match_names()</a></code>, <code><
 <span>  col_map <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  drop_ranks <span class="op">=</span> <span class="fu"><a href="ts_ranks_above_species.html">ts_ranks_above_species</a></span><span class="op">(</span><span class="op">)</span>,</span>
 <span>  keep_cols <span class="op">=</span> <span class="cn">NULL</span>,</span>
-<span>  source <span class="op">=</span> <span class="cn">NULL</span></span>
+<span>  source <span class="op">=</span> <span class="cn">NULL</span>,</span>
+<span>  strip_year <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
 
@@ -105,6 +106,16 @@ has no <code>taxonRank</code> column.</p></dd>
 <dd><p>Optional list describing where the data came from, for
 example <code>list(provider = "ITIS", version = "2026", license = "CC0")</code>.
 It is stored in the <code>ts_source</code> attribute of the result.</p></dd>
+
+
+<dt id="arg-strip-year">strip_year<a class="anchor" aria-label="anchor" href="#arg-strip-year"></a></dt>
+<dd><p>Logical; remove a year at the end of a name or author, as
+in <code>"C.Presl, 1836"</code> (a comma, four digits and an optional letter)?
+Some sources, such as the NCBI Taxonomy, write the year, but names are
+usually written without it, so it would stop them from matching. Default
+<code>TRUE</code>. Use <code>FALSE</code> to keep the year (for example, for zoological names
+that are cited with it). Queries are not changed, so with <code>FALSE</code> a
+reference name with a year only matches a query that has the same year.</p></dd>
 
 </dl></div>
     <div class="section level2">

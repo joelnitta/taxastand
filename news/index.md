@@ -491,6 +491,16 @@
   otherwise be the same), so a name gets the same ID in any subset. IDs
   that you saved from an earlier version of taxastand no longer match.
 
+- **[`ts_format_ref()`](https://joelnitta.github.io/taxastand/reference/ts_format_ref.md)
+  and
+  [`ts_load_ref()`](https://joelnitta.github.io/taxastand/reference/ts_load_ref.md)
+  have a `strip_year` argument
+  ([\#215](https://github.com/joelnitta/taxastand/issues/215)).** A year
+  at the end of a name or author (as in NCBI’s `"C.Presl, 1836"`) has
+  always been removed from every reference, so that names written
+  without it match. This is still the default (`TRUE`), and it is now
+  documented; use `strip_year = FALSE` to keep the year.
+
 - The `id` column of
   [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md)
   (and `id_query` in

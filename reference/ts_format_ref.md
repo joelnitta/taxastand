@@ -16,7 +16,8 @@ ts_format_ref(
   col_map = NULL,
   drop_ranks = ts_ranks_above_species(),
   keep_cols = NULL,
-  source = NULL
+  source = NULL,
+  strip_year = TRUE
 )
 ```
 
@@ -59,6 +60,17 @@ ts_format_ref(
   Optional list describing where the data came from, for example
   `list(provider = "ITIS", version = "2026", license = "CC0")`. It is
   stored in the `ts_source` attribute of the result.
+
+- strip_year:
+
+  Logical; remove a year at the end of a name or author, as in
+  `"C.Presl, 1836"` (a comma, four digits and an optional letter)? Some
+  sources, such as the NCBI Taxonomy, write the year, but names are
+  usually written without it, so it would stop them from matching.
+  Default `TRUE`. Use `FALSE` to keep the year (for example, for
+  zoological names that are cited with it). Queries are not changed, so
+  with `FALSE` a reference name with a year only matches a query that
+  has the same year.
 
 ## Value
 

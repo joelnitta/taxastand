@@ -25,7 +25,8 @@ ts_load_ref(
   col_map = NULL,
   drop_ranks = ts_ranks_above_species(),
   keep_cols = NULL,
-  refresh = FALSE
+  refresh = FALSE,
+  strip_year = TRUE
 )
 ```
 
@@ -86,6 +87,13 @@ ts_load_ref(
 
   Logical; download again even if the file is already in `cache_dir`?
   Default `FALSE`.
+
+- strip_year:
+
+  Passed to
+  [`ts_format_ref()`](https://joelnitta.github.io/taxastand/reference/ts_format_ref.md):
+  remove a year at the end of a name or author (as in NCBI's
+  `"C.Presl, 1836"`)? Default `TRUE`.
 
 ## Value
 
@@ -187,7 +195,7 @@ write.csv(
   row.names = FALSE
 )
 ts_load_ref(file = f, version = "example")
-#> Loaded 2 names from /tmp/Rtmp4jUadc/file1c431175ffe9.csv (version example).
+#> Loaded 2 names from /tmp/RtmppZQImZ/file1cb155bc1ad1.csv (version example).
 #>   taxonID acceptedNameUsageID taxonomicStatus               scientificName
 #> 1       1                   1        accepted        Polypodium vulgare L.
 #> 2       2                   1         synonym Polypodium rotundatum Willd.

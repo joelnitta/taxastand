@@ -1369,6 +1369,13 @@ ts_clear_ref_cache <- function(cache_dir = NULL, older_than = NULL,
 #' @param source Optional list describing where the data came from, for
 #'   example `list(provider = "ITIS", version = "2026", license = "CC0")`.
 #'   It is stored in the `ts_source` attribute of the result.
+#' @param strip_year Logical; remove a year at the end of a name or author, as
+#'   in `"C.Presl, 1836"` (a comma, four digits and an optional letter)?
+#'   Some sources, such as the NCBI Taxonomy, write the year, but names are
+#'   usually written without it, so it would stop them from matching. Default
+#'   `TRUE`. Use `FALSE` to keep the year (for example, for zoological names
+#'   that are cited with it). Queries are not changed, so with `FALSE` a
+#'   reference name with a year only matches a query that has the same year.
 #'
 #' @return A dataframe with columns `taxonID`, `acceptedNameUsageID`,
 #'   `taxonomicStatus` and `scientificName` (and `taxonRank`, if `ref` had it),
@@ -1400,13 +1407,15 @@ ts_format_ref <- function(
   ref, col_map = NULL,
   drop_ranks = ts_ranks_above_species(),
   keep_cols = NULL,
-  source = NULL
+  source = NULL,
+  strip_year = TRUE
 ) {
   assertthat::assert_that(
     inherits(ref, "data.frame"),
     is.null(drop_ranks) || is.character(drop_ranks),
     is.null(keep_cols) || (is.character(keep_cols) && !anyNA(keep_cols)),
-    is.null(source) || is.list(source)
+    is.null(source) || is.list(source),
+    assertthat::is.flag(strip_year), assertthat::noNA(strip_year)
   )
 
   ref <- as.data.frame(ref, stringsAsFactors = FALSE)
@@ -1435,7 +1444,7 @@ ts_format_ref <- function(
     )
   )
 
-  ref <- .ts_ref_tidy_text(ref, required)
+  ref <- .ts_ref_tidy_text(ref, required, strip_year)
   ref$taxonomicStatus <- tolower(ref$taxonomicStatus)
   ref <- .ts_ref_drop_ranks(ref, drop_ranks)
 
@@ -1473,7 +1482,7 @@ ts_format_ref <- function(
 
 # Empty strings are missing values; drop the rows with no name, and put the
 # author after the name unless the name has it already
-.ts_ref_tidy_text <- function(ref, required) {
+.ts_ref_tidy_text <- function(ref, required, strip_year = TRUE) {
   chr_cols <- intersect(
     c(
       required, "scientificNameAuthorship", "taxonRank",
@@ -1490,11 +1499,16 @@ ts_format_ref <- function(
   ref <- ref[!is.na(ref$scientificName), , drop = FALSE]
 
   # Some sources (NCBI) end the author with the year, e.g. "C.Presl, 1836".
-  # Names are written without it, so it would stop them from matching.
-  year <- ",\\s*[0-9]{4}[a-z]?$"
-  ref$scientificName <- sub(year, "", ref$scientificName)
-  if ("scientificNameAuthorship" %in% colnames(ref)) {
-    ref$scientificNameAuthorship <- sub(year, "", ref$scientificNameAuthorship)
+  # Names are usually written without it, so it would stop them from matching:
+  # remove it from every table, unless `strip_year` is FALSE.
+  if (strip_year) {
+    year <- ",\\s*[0-9]{4}[a-z]?$"
+    ref$scientificName <- sub(year, "", ref$scientificName)
+    if ("scientificNameAuthorship" %in% colnames(ref)) {
+      ref$scientificNameAuthorship <- sub(
+        year, "", ref$scientificNameAuthorship
+      )
+    }
   }
 
   if ("scientificNameAuthorship" %in% colnames(ref)) {
@@ -1669,6 +1683,9 @@ ts_ranks_above_species <- function() {
 #'   only read some columns of the file (such as `"wfo"`), these are read too.
 #' @param refresh Logical; download again even if the file is already in
 #'   `cache_dir`? Default `FALSE`.
+#' @param strip_year Passed to \code{\link{ts_format_ref}()}: remove a year at
+#'   the end of a name or author (as in NCBI's `"C.Presl, 1836"`)? Default
+#'   `TRUE`.
 #'
 #' @return A dataframe as returned by \code{\link{ts_format_ref}()}, with the
 #'   `ts_source` attribute describing where the data came from (the source,
@@ -1710,7 +1727,8 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
                         col_map = NULL,
                         drop_ranks = ts_ranks_above_species(),
                         keep_cols = NULL,
-                        refresh = FALSE) {
+                        refresh = FALSE,
+                        strip_year = TRUE) {
   .ts_check_load_args(source, url, file, version, cache_dir, refresh)
 
   info <- list()
@@ -1749,7 +1767,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   out <- ts_format_ref(
     raw,
     col_map = col_map, drop_ranks = drop_ranks, keep_cols = keep_cols,
-    source = info
+    source = info, strip_year = strip_year
   )
   .ts_load_report(out, info, source, url, file)
   out
