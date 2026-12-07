@@ -471,6 +471,17 @@
 
 ### Minor improvements
 
+- **[`ts_ranks_above_species()`](https://joelnitta.github.io/taxastand/reference/ts_ranks_above_species.md)
+  is exported
+  ([\#214](https://github.com/joelnitta/taxastand/issues/214)).** It is
+  the default of `drop_ranks` in
+  [`ts_format_ref()`](https://joelnitta.github.io/taxastand/reference/ts_format_ref.md)
+  and
+  [`ts_load_ref()`](https://joelnitta.github.io/taxastand/reference/ts_load_ref.md),
+  and was shown in their usage but could not be called. Use it to add a
+  rank to the list, as in
+  `c(ts_ranks_above_species(), "cultivar group")`.
+
 - The `id` column of
   [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md)
   (and `id_query` in
