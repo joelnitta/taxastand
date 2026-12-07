@@ -321,10 +321,11 @@
 
 * **Made-up IDs for names without a `taxonID` are stable (#216).** They were
   `taxastand:<row number>`, which changed with the subset or version of the
-  table. They are now `taxastand:<acceptedNameUsageID>:<scientificName>` (spaces in the name
-  become `_`, and `-2`, `-3`, ... are added for the rare rows that would
-  otherwise be the same), so a name gets the same ID in any subset. IDs that you saved from an earlier
-  version of taxastand no longer match.
+  table. They are now `taxastand:<acceptedNameUsageID>:<scientificName>`
+  (spaces in the name become `_`, and `-2`, `-3`, ... are added for the rare
+  rows that would otherwise be the same), so a name gets the same ID in any
+  subset. IDs that you saved from an earlier version of taxastand no longer
+  match.
 
 * The `id` column of `ts_parse_names()` (and `id_query` in `ts_match_names()`
   output) is now the position of the name as a string (`"1"`, `"2"`, ...)
