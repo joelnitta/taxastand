@@ -2,6 +2,16 @@
 
 ## Major changes
 
+* **A named source that is in the cache works without the internet (#213).**
+  Before, finding the URL of a version needed a request (to Zenodo, GitHub or
+  data.source.coop) even when the file had been downloaded. Each download is now
+  recorded in an index file in the cache folder, and `ts_load_ref(source,
+  version = ...)` loads a downloaded version with no request. With no `version`
+  the latest is still looked up, so that new versions are found, but if the
+  internet cannot be reached the newest cached version is used and a message
+  says which. `refresh = TRUE` and versions that were not downloaded still need
+  the internet. `ts_clear_ref_cache()` removes the index with the files.
+
 * **Open-nomenclature qualifiers are stripped by default (#208).**
   `strip_qualifiers` is now `TRUE` in `ts_parse_names()`, `ts_match_names()`,
   `ts_resolve_names()` and `ts_optimize_ref()`. Before, `"Tectaria cf.

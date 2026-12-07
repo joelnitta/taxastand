@@ -33,7 +33,9 @@ The folder is \code{cache_dir} if given, otherwise the folder in the option
 \code{taxastand.cache_dir} if set, otherwise a folder in \code{\link[=tempdir]{tempdir()}} (removed when
 R closes). Only files made by \code{ts_load_ref()} (names like
 \verb{1a2b3c4d-name.zip}, and \code{.part} files left by a failed download) are
-listed or deleted; other files in the folder are never touched.
+listed or deleted; other files in the folder are never touched. The index
+file that lets a downloaded named source be used without the internet (see
+\code{\link{ts_load_ref}()}) is removed with the last file it refers to.
 }
 \examples{
 ts_show_ref_cache()

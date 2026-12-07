@@ -117,7 +117,15 @@ are kept in a folder for reuse: \code{cache_dir} if given, otherwise the folder
 in the option \code{taxastand.cache_dir} if set, otherwise a folder in
 \code{\link[=tempdir]{tempdir()}}, which is removed when R closes. To keep downloads between R
 sessions, give a \code{cache_dir} (or set the option). If the file is already
-there, it is used and not downloaded again, unless \code{refresh = TRUE}. See
+there, it is used and not downloaded again, unless \code{refresh = TRUE}.
+
+A named \code{source} also works without the internet once it is in the cache. A
+download is recorded in a small index file in the cache folder, so a
+\code{version} that was downloaded before is loaded without any request. With no
+\code{version} (the latest), the internet is asked first so that new versions
+are found; if it cannot be reached, the newest cached version is used, and a
+message says which. A \code{source} that is not in the cache needs the internet,
+and so does \code{refresh = TRUE}. See
 \code{\link{ts_show_ref_cache}()} and \code{\link{ts_clear_ref_cache}()} to
 check and free the space. To silence the messages, set
 \code{options(taxastand.verbosity = "quiet")} (see

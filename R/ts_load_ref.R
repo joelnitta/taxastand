@@ -50,7 +50,15 @@
 #' in the option `taxastand.cache_dir` if set, otherwise a folder in
 #' [tempdir()], which is removed when R closes. To keep downloads between R
 #' sessions, give a `cache_dir` (or set the option). If the file is already
-#' there, it is used and not downloaded again, unless `refresh = TRUE`. See
+#' there, it is used and not downloaded again, unless `refresh = TRUE`.
+#'
+#' A named `source` also works without the internet once it is in the cache. A
+#' download is recorded in a small index file in the cache folder, so a
+#' `version` that was downloaded before is loaded without any request. With no
+#' `version` (the latest), the internet is asked first so that new versions
+#' are found; if it cannot be reached, the newest cached version is used, and a
+#' message says which. A `source` that is not in the cache needs the internet,
+#' and so does `refresh = TRUE`. See
 #' \code{\link{ts_show_ref_cache}()} and \code{\link{ts_clear_ref_cache}()} to
 #' check and free the space. To silence the messages, set
 #' `options(taxastand.verbosity = "quiet")` (see
@@ -142,7 +150,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   keep <- NULL
   drop_status <- NULL
   if (!is.null(source)) {
-    spec <- .ts_load_source(source, version)
+    spec <- .ts_load_source(source, version, cache_dir, refresh)
     version <- spec$version
     url <- spec$url
     keep <- spec$keep
@@ -152,6 +160,11 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   }
   if (!is.null(url)) {
     path <- .ts_load_download(url, source, cache_dir, refresh)
+    if (!is.null(source)) {
+      # nolint start: object_usage_linter.
+      .ts_index_add(cache_dir, source, version, url, info$upstream_version)
+      # nolint end
+    }
     info$url <- url
   } else {
     assertthat::assert_that(
@@ -202,8 +215,17 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 }
 
 # Look up a named source: the version and the URL to download, the columns to
-# keep, and the information to record in the result (`info`)
-.ts_load_source <- function(source, version) {
+# keep, and the information to record in the result (`info`).
+#
+# Finding the URL of a version needs the internet, except when the version was
+# downloaded before (it is recorded in the cache index, see .ts_index_add()):
+#   - an explicit `version` that is in the cache is used without asking the
+#     internet (unless `refresh`)
+#   - the latest version (`version = NULL`) is always looked up, so that new
+#     versions are found; but if that fails, the newest cached version of the
+#     source is used, with a message
+.ts_load_source <- function(source, version, cache_dir = NULL,
+                            refresh = FALSE) {
   srcs <- .ts_sources()
   assertthat::assert_that(
     source %in% names(srcs),
@@ -214,8 +236,32 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
     )
   )
   spec <- srcs[[source]]
-  .ts_state$taxadb_manifests <- NULL # look again for new versions
-  resolved <- spec$resolve(version)
+  resolved <- NULL
+  if (!is.null(version) && !refresh) {
+    # nolint start: object_usage_linter.
+    resolved <- .ts_index_find(cache_dir, source, version)
+    # nolint end
+  }
+  if (is.null(resolved)) {
+    if (is.null(version)) .ts_state$taxadb_manifests <- NULL # look for new ones
+    resolved <- tryCatch(
+      spec$resolve(version),
+      error = function(e) {
+        cached <- if (is.null(version) && !refresh) {
+          # nolint start: object_usage_linter.
+          .ts_index_find(cache_dir, source, NULL)
+          # nolint end
+        }
+        if (is.null(cached)) stop(e)
+        .ts_inform(
+          "Could not look up the latest version of ", spec$name, " (",
+          sub("\n.*$", "", conditionMessage(e)), "). Using the cached ",
+          "version ", cached$version, "."
+        )
+        cached
+      }
+    )
+  }
   list(
     version = resolved$version,
     url = resolved$url,
@@ -320,6 +366,14 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   sprintf("%04x%04x", h %/% 65536, h %% 65536)
 }
 
+# Where the download of `url` is kept in the cache. The hash keeps files with
+# the same name from different URLs apart.
+.ts_cache_file <- function(url, cache_dir = NULL) {
+  name <- basename(sub("[?#].*$", "", url))
+  if (!nzchar(name)) name <- "download"
+  file.path(.ts_cache_path(cache_dir), paste0(.ts_url_hash(url), "-", name))
+}
+
 # What to tell the user when a download fails
 .ts_url_advice <- "\nCheck your internet connection and the URL."
 
@@ -327,10 +381,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 .ts_cached_download <- function(url, cache_dir, refresh,
                                 advice = .ts_url_advice) {
   dir <- .ts_cache_dir(cache_dir)
-  name <- basename(sub("[?#].*$", "", url))
-  if (!nzchar(name)) name <- "download"
-  # the hash keeps files with the same name from different URLs apart
-  dest <- file.path(dir, paste0(.ts_url_hash(url), "-", name))
+  dest <- .ts_cache_file(url, cache_dir)
   if (file.exists(dest) && !refresh) {
     return(dest)
   }
