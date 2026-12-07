@@ -68,23 +68,16 @@ ts_parse_names <- function(
   strip_qualifiers = FALSE,
   exclude_placeholders = TRUE
 ) {
-  # Check input: must be character vector, no NA values, all unique
   assertthat::assert_that(
-    is.character(taxa),
     assertthat::is.flag(tbl_out),
     assertthat::is.flag(strip_qualifiers),
     assertthat::is.flag(exclude_placeholders)
   )
-  assertthat::assert_that(
-    assertthat::noNA(taxa),
-    msg = "Input taxa may not contain NAs"
-  )
-  assertthat::assert_that(
-    !anyDuplicated(taxa),
-    msg = "Input taxa must be unique"
-  )
 
-  taxa_tbl <- ts_make_name_df(taxa)
+  # Also checks that `taxa` is a character vector with no NAs or duplicates
+  # nolint start: object_usage_linter.
+  taxa_tbl <- .ts_make_name_df(taxa)
+  # nolint end
 
   # Parse names
   # nolint start: object_usage_linter.
