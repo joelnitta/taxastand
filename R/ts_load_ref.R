@@ -90,6 +90,9 @@
 #'   only read some columns of the file (such as `"wfo"`), these are read too.
 #' @param refresh Logical; download again even if the file is already in
 #'   `cache_dir`? Default `FALSE`.
+#' @param strip_year Passed to \code{\link{ts_format_ref}()}: remove a year at
+#'   the end of a name or author (as in NCBI's `"C.Presl, 1836"`)? Default
+#'   `TRUE`.
 #'
 #' @return A dataframe as returned by \code{\link{ts_format_ref}()}, with the
 #'   `ts_source` attribute describing where the data came from (the source,
@@ -131,7 +134,8 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
                         col_map = NULL,
                         drop_ranks = ts_ranks_above_species(),
                         keep_cols = NULL,
-                        refresh = FALSE) {
+                        refresh = FALSE,
+                        strip_year = TRUE) {
   .ts_check_load_args(source, url, file, version, cache_dir, refresh)
 
   info <- list()
@@ -170,7 +174,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   out <- ts_format_ref(
     raw,
     col_map = col_map, drop_ranks = drop_ranks, keep_cols = keep_cols,
-    source = info
+    source = info, strip_year = strip_year
   )
   .ts_load_report(out, info, source, url, file)
   out

@@ -327,6 +327,12 @@
   subset. IDs that you saved from an earlier version of taxastand no longer
   match.
 
+* **`ts_format_ref()` and `ts_load_ref()` have a `strip_year` argument
+  (#215).** A year at the end of a name or author (as in NCBI's
+  `"C.Presl, 1836"`) has always been removed from every reference, so that
+  names written without it match. This is still the default (`TRUE`), and it
+  is now documented; use `strip_year = FALSE` to keep the year.
+
 * The `id` column of `ts_parse_names()` (and `id_query` in `ts_match_names()`
   output) is now the position of the name as a string (`"1"`, `"2"`, ...)
   instead of a hash of the input followed by the position (`"5f207ff2-1"`). The

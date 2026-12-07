@@ -9,7 +9,8 @@ ts_format_ref(
   col_map = NULL,
   drop_ranks = ts_ranks_above_species(),
   keep_cols = NULL,
-  source = NULL
+  source = NULL,
+  strip_year = TRUE
 )
 }
 \arguments{
@@ -41,6 +42,14 @@ has no \code{taxonRank} column.}
 \item{source}{Optional list describing where the data came from, for
 example \code{list(provider = "ITIS", version = "2026", license = "CC0")}.
 It is stored in the \code{ts_source} attribute of the result.}
+
+\item{strip_year}{Logical; remove a year at the end of a name or author, as
+in \code{"C.Presl, 1836"} (a comma, four digits and an optional letter)?
+Some sources, such as the NCBI Taxonomy, write the year, but names are
+usually written without it, so it would stop them from matching. Default
+\code{TRUE}. Use \code{FALSE} to keep the year (for example, for zoological names
+that are cited with it). Queries are not changed, so with \code{FALSE} a
+reference name with a year only matches a query that has the same year.}
 }
 \value{
 A dataframe with columns \code{taxonID}, \code{acceptedNameUsageID},
