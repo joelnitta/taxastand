@@ -45,15 +45,18 @@ closes). Only files made by
 [`ts_load_ref()`](https://joelnitta.github.io/taxastand/reference/ts_load_ref.md)
 (names like `1a2b3c4d-name.zip`, and `.part` files left by a failed
 download) are listed or deleted; other files in the folder are never
-touched.
+touched. The index file that lets a downloaded named source be used
+without the internet (see
+[`ts_load_ref()`](https://joelnitta.github.io/taxastand/reference/ts_load_ref.md))
+is removed with the last file it refers to.
 
 ## Examples
 
 ``` r
 ts_show_ref_cache()
-#> No downloaded files in /tmp/RtmppZQImZ/taxastand
+#> No downloaded files in /tmp/RtmpBTSBte/taxastand
 #> [1] file     size     modified path    
 #> <0 rows> (or 0-length row.names)
 ts_clear_ref_cache()
-#> Nothing to delete in /tmp/RtmppZQImZ/taxastand
+#> Nothing to delete in /tmp/RtmpBTSBte/taxastand
 ```

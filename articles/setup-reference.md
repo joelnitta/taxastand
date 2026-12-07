@@ -71,7 +71,8 @@ count(ppg, taxonomicStatus)
 ```
 
 The file is downloaded once and kept in `cache_dir`; later calls reuse
-it. The source of the data is stored with the result, for citing:
+it, and a version that is in the cache also loads without the internet.
+The source of the data is stored with the result, for citing:
 
 ``` r
 

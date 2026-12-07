@@ -159,7 +159,15 @@ otherwise a folder in
 [`tempdir()`](https://rdrr.io/r/base/tempfile.html), which is removed
 when R closes. To keep downloads between R sessions, give a `cache_dir`
 (or set the option). If the file is already there, it is used and not
-downloaded again, unless `refresh = TRUE`. See
+downloaded again, unless `refresh = TRUE`.
+
+A named `source` also works without the internet once it is in the
+cache. A download is recorded in a small index file in the cache folder,
+so a `version` that was downloaded before is loaded without any request.
+With no `version` (the latest), the internet is asked first so that new
+versions are found; if it cannot be reached, the newest cached version
+is used, and a message says which. A `source` that is not in the cache
+needs the internet, and so does `refresh = TRUE`. See
 [`ts_show_ref_cache()`](https://joelnitta.github.io/taxastand/reference/ts_show_ref_cache.md)
 and
 [`ts_clear_ref_cache()`](https://joelnitta.github.io/taxastand/reference/ts_show_ref_cache.md)
@@ -195,7 +203,7 @@ write.csv(
   row.names = FALSE
 )
 ts_load_ref(file = f, version = "example")
-#> Loaded 2 names from /tmp/RtmppZQImZ/file1cb155bc1ad1.csv (version example).
+#> Loaded 2 names from /tmp/RtmpBTSBte/file1b971a7fe2c7.csv (version example).
 #>   taxonID acceptedNameUsageID taxonomicStatus               scientificName
 #> 1       1                   1        accepted        Polypodium vulgare L.
 #> 2       2                   1         synonym Polypodium rotundatum Willd.
