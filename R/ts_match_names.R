@@ -162,7 +162,7 @@
 #' \code{\link{ts_optimize_ref}()}, which saves the work of preparing
 #' the reference when matching several times against the same large reference.
 #' @param manual_match Optional. Dataframe of manually matched names that will
-#' override any results from the name-matching engine. Must include columns,
+#' override any results from name matching. Must include columns,
 #' `query` and `match`. The values of `query` are compared with the query names
 #' (the `name` column, when `query` is a dataframe).
 #' @param max_dist Max Levenshtein distance to allow during fuzzy matching
@@ -465,7 +465,7 @@ ts_match_names <- function(
   list(parsed = parsed, query = query, replacement = replacement)
 }
 
-# Run the matching engine (one row per match; see .ts_assemble() for the
+# Run the matching stages (one row per match; see .ts_assemble() for the
 # columns) and add back in the original search terms (query and reference)
 .ts_run_matching <- function(query_parsed_df, variants, query, ref, ref_prep,
                              max_dist, match_canon, max_dist_genus,
@@ -598,7 +598,7 @@ ts_match_names <- function(
 
 # Parsed (dataframe) query: for the rows named in manual_match, swap the parsed
 # name parts for those of the manually matched name, keeping the row's name and
-# id, so that the engine finds an exact match (as for a character query)
+# id, so that matching finds an exact match (as for a character query)
 .ts_manual_parsed <- function(parsed, manual_match, strip_qualifiers,
                               exclude_placeholders) {
   hit <- match(parsed$name, manual_match$query)

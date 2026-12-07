@@ -39,7 +39,7 @@ must be unique. If a dataframe, should be taxonomic names parsed with
 the reference when matching several times against the same large reference.}
 
 \item{manual_match}{Optional. Dataframe of manually matched names that will
-override any results from the name-matching engine. Must include columns,
+override any results from name matching. Must include columns,
 \code{query} and \code{match}. The values of \code{query} are compared with the query names
 (the \code{name} column, when \code{query} is a dataframe).}
 
