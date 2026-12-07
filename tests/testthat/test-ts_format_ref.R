@@ -196,3 +196,16 @@ test_that("ts_load_ref() passes keep_cols on (also with taxon)", {
   )
   expect_identical(out2$nomenclaturalStatus, c("valid", "illegitimate"))
 })
+
+test_that("ts_ranks_above_species() is exported and can be extended", {
+  expect_true("ts_ranks_above_species" %in% getNamespaceExports("taxastand"))
+  ranks <- c(ts_ranks_above_species(), "cultivar group")
+  expect_true(all(c("genus", "family", "cultivar group") %in% ranks))
+  x <- data.frame(
+    taxonID = c("1", "2"), acceptedNameUsageID = c("1", "2"),
+    taxonomicStatus = "accepted",
+    scientificName = c("Foo bar", "Foo baz"),
+    taxonRank = c("species", "cultivar group")
+  )
+  expect_identical(ts_format_ref(x, drop_ranks = ranks)$taxonID, "1")
+})

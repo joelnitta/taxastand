@@ -35,6 +35,7 @@ reference:
   - ts_show_ref_sources
   - ts_subset_ref
   - ts_format_ref
+  - ts_ranks_above_species
   - ts_optimize_ref
   - ts_show_ref_cache
 - title: "Datasets"

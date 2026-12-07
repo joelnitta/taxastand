@@ -103,7 +103,7 @@ ts_format_ref <- function(
 
   ref <- as.data.frame(ref, stringsAsFactors = FALSE)
 
-  ref <- apply_col_map(ref, col_map)
+  ref <- .ts_apply_col_map(ref, col_map)
 
   required <- c(
     "taxonID", "acceptedNameUsageID", "taxonomicStatus", "scientificName"
@@ -131,7 +131,7 @@ ts_format_ref <- function(
   ref$taxonomicStatus <- tolower(ref$taxonomicStatus)
   ref <- .ts_ref_drop_ranks(ref, drop_ranks)
 
-  cols <- c(required, "taxonRank", hierarchy_columns())
+  cols <- c(required, "taxonRank", .ts_hierarchy_columns())
   out <- ref[, union(intersect(cols, colnames(ref)), keep_cols), drop = FALSE]
   out <- out[!duplicated(out), , drop = FALSE]
   # Some databases give no ID to synonyms. Resolving needs every name to have
@@ -151,7 +151,7 @@ ts_format_ref <- function(
   chr_cols <- intersect(
     c(
       required, "scientificNameAuthorship", "taxonRank",
-      hierarchy_columns()
+      .ts_hierarchy_columns()
     ),
     colnames(ref)
   )
@@ -193,10 +193,18 @@ ts_format_ref <- function(
 
 #' Ranks above species
 #'
-#' Default for the `drop_ranks` argument of \code{\link{ts_format_ref}()}.
+#' The ranks that are dropped by default (the `drop_ranks` argument of
+#' \code{\link{ts_format_ref}()} and \code{\link{ts_load_ref}()}): kingdom to
+#' genus, and the ranks between them such as subfamily, tribe, section and
+#' series.
 #'
 #' @return Character vector of rank names, in lower case.
-#' @keywords internal
+#' @export
+#' @examples
+#' ts_ranks_above_species()
+#'
+#' # Also drop another rank, e.g., a rank that a database uses above species
+#' c(ts_ranks_above_species(), "cultivar group")
 ts_ranks_above_species <- function() {
   c(
     "domain", "superkingdom", "kingdom", "subkingdom", "infrakingdom",
@@ -212,7 +220,7 @@ ts_ranks_above_species <- function() {
 
 # Rename the columns of `ref` to Darwin Core names using `col_map` (see
 # ts_format_ref()). Used by ts_format_ref() and ts_subset_ref().
-apply_col_map <- function(x, col_map) {
+.ts_apply_col_map <- function(x, col_map) {
   assertthat::assert_that(is.null(col_map) || (
     is.character(col_map) && !is.null(names(col_map)) &&
       all(nzchar(names(col_map))) && !anyNA(col_map)
@@ -236,6 +244,8 @@ apply_col_map <- function(x, col_map) {
 
 # Columns that give the hierarchy of a name; kept by the formatting function
 # and used by the subsetting function
-hierarchy_columns <- function() {
-  c(subset_rank_columns(), "parentNameUsageID")
+.ts_hierarchy_columns <- function() {
+  # nolint start: object_usage_linter.
+  c(.ts_subset_rank_columns(), "parentNameUsageID")
+  # nolint end
 }

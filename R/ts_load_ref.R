@@ -456,7 +456,9 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
   q <- function(x) as.character(DBI::dbQuoteIdentifier(con, x))
   select <- toString(q(cols))
 
-  rank_cols <- intersect(subset_rank_columns(), all_cols)
+  # nolint start: object_usage_linter.
+  rank_cols <- intersect(.ts_subset_rank_columns(), all_cols)
+  # nolint end
   if (!is.null(rank)) rank_cols <- intersect(rank_cols, tolower(trimws(rank)))
   use_filter <- !is.null(taxon) && length(rank_cols) > 0 &&
     all(c("taxonID", "acceptedNameUsageID") %in% all_cols)
