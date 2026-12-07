@@ -16,7 +16,7 @@ ts_resolve_names(
   match_autonyms = FALSE,
   match_autonyms_exclude = NULL,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE,
   closest_only = FALSE,
   manual_match = NULL,
@@ -125,7 +125,7 @@ ts_resolve_names(
   names before parsing. See
   [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md)
   and its References section. Only has an effect when `query` is a
-  character vector. Default: `FALSE`.
+  character vector. Default: `TRUE`.
 
 - exclude_placeholders:
 

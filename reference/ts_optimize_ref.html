@@ -70,7 +70,7 @@ already been done.</p>
 
     <div class="section level2">
     <h2 id="ref-usage">Usage<a class="anchor" aria-label="anchor" href="#ref-usage"></a></h2>
-    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ts_optimize_ref</span><span class="op">(</span><span class="va">ref</span>, strip_qualifiers <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></code></pre></div>
+    <div class="sourceCode"><pre class="sourceCode r"><code><span><span class="fu">ts_optimize_ref</span><span class="op">(</span><span class="va">ref</span>, strip_qualifiers <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></code></pre></div>
     </div>
 
     <div class="section level2">
@@ -88,7 +88,7 @@ dataframe of taxonomic data in Darwin Core format (see
 <dt id="arg-strip-qualifiers">strip_qualifiers<a class="anchor" aria-label="anchor" href="#arg-strip-qualifiers"></a></dt>
 <dd><p>Logical; remove standalone open-nomenclature
 qualifiers (<code>cf.</code>, <code>aff.</code>, ...) from the reference names before parsing.
-See <code><a href="ts_parse_names.html">ts_parse_names()</a></code>. Default: <code>FALSE</code>. The setting used
+See <code><a href="ts_parse_names.html">ts_parse_names()</a></code>. Default: <code>TRUE</code>. The setting used
 here applies to the reference; the <code>strip_qualifiers</code> argument of the
 matching functions then applies to the query only.</p></dd>
 

@@ -10,7 +10,7 @@ ts_parse_names(
   taxa,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
   quiet = FALSE,
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE
 )
 ```
@@ -40,15 +40,17 @@ ts_parse_names(
 
 - strip_qualifiers:
 
-  Logical; if `TRUE`, remove standalone open-nomenclature qualifiers
-  (`cf.` and `aff.`, as reviewed by Sigovini, Keppel, and Tagliapietra
-  (2016); see References) from names before parsing, so e.g.
-  `"Tectaria cf. crenata"` parses the same as `"Tectaria crenata"`
+  Logical; if `TRUE` (default), remove standalone open-nomenclature
+  qualifiers (`cf.` and `aff.`, as reviewed by Sigovini, Keppel, and
+  Tagliapietra (2016); see References) from names before parsing, so
+  e.g. `"Tectaria cf. crenata"` parses the same as `"Tectaria crenata"`
   instead of mis-capturing the qualifier as the specific epithet. Also
   strips `s.l.`/`sensu lato` and `s.str.`/`sensu stricto`, an older,
   separate circumscription convention not covered by that review but
-  included here as a taxastand extension. Default: `FALSE`, to preserve
-  prior behavior.
+  included here as a taxastand extension. Without this, a qualifier is
+  read as part of the name: `"Tectaria cf. crenata"` gets the epithet
+  `cf` and the author `. crenata`. Set to `FALSE` to keep the names as
+  written.
 
 - exclude_placeholders:
 
@@ -130,12 +132,19 @@ ts_parse_names("Crepidomanes minutum (Blume) K. Iwats.")
 #> # ℹ 3 more variables: infraspecific_rank <chr>, infraspecific_epithet <chr>,
 #> #   author <chr>
 
-# Strip an open-nomenclature qualifier before parsing
-ts_parse_names("Tectaria cf. crenata", strip_qualifiers = TRUE)
+# Open-nomenclature qualifiers are stripped before parsing by default
+ts_parse_names("Tectaria cf. crenata")
 #> # A tibble: 1 × 9
 #>   name   id    genus_hybrid_sign genus_name species_hybrid_sign specific_epithet
 #>   <chr>  <chr> <chr>             <chr>      <chr>               <chr>           
 #> 1 Tecta… 1     NA                Tectaria   NA                  crenata         
+#> # ℹ 3 more variables: infraspecific_rank <chr>, infraspecific_epithet <chr>,
+#> #   author <chr>
+ts_parse_names("Tectaria cf. crenata", strip_qualifiers = FALSE)
+#> # A tibble: 1 × 9
+#>   name   id    genus_hybrid_sign genus_name species_hybrid_sign specific_epithet
+#>   <chr>  <chr> <chr>             <chr>      <chr>               <chr>           
+#> 1 Tecta… 1     NA                Tectaria   NA                  cf              
 #> # ℹ 3 more variables: infraspecific_rank <chr>, infraspecific_epithet <chr>,
 #> #   author <chr>
 ```

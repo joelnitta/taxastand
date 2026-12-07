@@ -895,11 +895,11 @@
 #' @param names Character vector of names.
 #' @param strip_qualifiers Logical; if `TRUE`, remove standalone
 #' open-nomenclature qualifier tokens (`cf.`, `aff.`, `s.l.`/`sensu lato`,
-#' `s.str.`/`sensu stricto`) before parsing. Off by default.
+#' `s.str.`/`sensu stricto`) before parsing. On by default.
 #' @return Data frame with the columns in `.ts_name_parts`.
 #' @keywords internal
 #' @noRd
-.ts_parse_name_strings <- function(names, strip_qualifiers = FALSE) {
+.ts_parse_name_strings <- function(names, strip_qualifiers = TRUE) {
   name <- enc2utf8(names)
 
   # Optional taxastand extension: strip open-nomenclature qualifiers before
@@ -1010,7 +1010,7 @@
 #'   `ref`); a character vector only for the former.
 #' @param strip_qualifiers Logical; remove standalone open-nomenclature
 #'   qualifiers (`cf.`, `aff.`, ...) from the reference names before parsing.
-#'   See \code{\link{ts_parse_names}()}. Default: `FALSE`. The setting used
+#'   See \code{\link{ts_parse_names}()}. Default: `TRUE`. The setting used
 #'   here applies to the reference; the `strip_qualifiers` argument of the
 #'   matching functions then applies to the query only.
 #' @return A `ts_reference` object.
@@ -1022,7 +1022,7 @@
 #' # Reuse for several calls
 #' ts_match_names("Gonocormus minutum", ref, simple = TRUE)
 #' ts_resolve_names("Gonocormus minutum", ref)
-ts_optimize_ref <- function(ref, strip_qualifiers = FALSE) {
+ts_optimize_ref <- function(ref, strip_qualifiers = TRUE) {
   assertthat::assert_that(assertthat::is.flag(strip_qualifiers))
   taxonomy <- NULL
   if (inherits(ref, "data.frame")) {
@@ -1074,7 +1074,7 @@ print.ts_reference <- function(x, ...) {
 #                         key(method) fills `keys` (the pool-wide key vectors,
 #                         extended batch by batch as they are asked for)
 .ts_new_reference <- function(
-  names, strip_qualifiers = FALSE,
+  names, strip_qualifiers = TRUE,
   taxonomy = NULL
 ) {
   genus_key <- .ts_raw_genus_key(names)
@@ -2363,7 +2363,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 #' `s.str.`/`sensu stricto`) from names before parsing. See
 #' \code{\link{ts_parse_names}()} and its References section. Only has an
 #' effect when `query`/`reference` is a character vector; ignored if
-#' already-parsed data.frames are passed in. Default: `FALSE`.
+#' already-parsed data.frames are passed in. Default: `TRUE`.
 #' @param exclude_placeholders Logical; exclude placeholder names such as
 #' `"Genus sp."` or `"Genus indet."` (identification stopped above species
 #' rank) with a warning, instead of matching them as if they were species. See
@@ -2467,7 +2467,7 @@ ts_match_names <- function(
   match_autonyms_exclude = NULL,
   simple = FALSE,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE,
   collapse_infra = NULL,
   collapse_infra_exclude = NULL,
@@ -3011,15 +3011,16 @@ ts_match_names <- function(
 #' be issued. Superseded by the option `taxastand.verbosity` (see
 #' \code{\link{taxastand-package}}), which also works for
 #' \code{\link{ts_match_names}()} and \code{\link{ts_resolve_names}()}.
-#' @param strip_qualifiers Logical; if `TRUE`, remove standalone
+#' @param strip_qualifiers Logical; if `TRUE` (default), remove standalone
 #' open-nomenclature qualifiers (`cf.` and `aff.`, as reviewed by Sigovini,
 #' Keppel, and Tagliapietra (2016); see References) from names before
 #' parsing, so e.g. `"Tectaria cf. crenata"` parses the same as `"Tectaria
 #' crenata"` instead of mis-capturing the qualifier as the specific epithet.
 #' Also strips `s.l.`/`sensu lato` and `s.str.`/`sensu stricto`, an older,
 #' separate circumscription convention not covered by that review but
-#' included here as a taxastand extension. Default: `FALSE`, to preserve
-#' prior behavior.
+#' included here as a taxastand extension. Without this, a qualifier is read as
+#' part of the name: `"Tectaria cf. crenata"` gets the epithet `cf` and the
+#' author `. crenata`. Set to `FALSE` to keep the names as written.
 #' @param exclude_placeholders Logical; if `TRUE` (default), names that are
 #' placeholders for an identification that stopped above species rank (`sp.`,
 #' `spp.`, `indet.`, `stet.`, `inc.`, and the long forms of `indet.` and
@@ -3059,14 +3060,15 @@ ts_match_names <- function(
 #' ts_parse_names("Foogenus x barspecies var. foosubsp (L.) F. Bar")
 #' ts_parse_names("Crepidomanes minutum (Blume) K. Iwats.")
 #'
-#' # Strip an open-nomenclature qualifier before parsing
-#' ts_parse_names("Tectaria cf. crenata", strip_qualifiers = TRUE)
+#' # Open-nomenclature qualifiers are stripped before parsing by default
+#' ts_parse_names("Tectaria cf. crenata")
+#' ts_parse_names("Tectaria cf. crenata", strip_qualifiers = FALSE)
 #'
 ts_parse_names <- function(
   taxa,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
   quiet = FALSE,
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE
 ) {
   assertthat::assert_that(
@@ -3251,7 +3253,7 @@ ts_parse_names <- function(
 #' open-nomenclature qualifiers (`cf.`, `aff.`, `s.l.`/`sensu lato`,
 #' `s.str.`/`sensu stricto`) from names before parsing. See
 #' \code{\link{ts_parse_names}()} and its References section. Only has an
-#' effect when `query` is a character vector. Default: `FALSE`.
+#' effect when `query` is a character vector. Default: `TRUE`.
 #' @param exclude_placeholders Logical; exclude placeholder names such as
 #' `"Genus sp."` or `"Genus indet."` (identification stopped above species
 #' rank) with a warning, instead of matching them as if they were species. See
@@ -3314,7 +3316,7 @@ ts_resolve_names <- function(
   match_autonyms = FALSE,
   match_autonyms_exclude = NULL,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE,
   closest_only = FALSE,
   manual_match = NULL,

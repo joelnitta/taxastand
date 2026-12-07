@@ -4,6 +4,21 @@
 
 ### Major changes
 
+- **Open-nomenclature qualifiers are stripped by default
+  ([\#208](https://github.com/joelnitta/taxastand/issues/208)).**
+  `strip_qualifiers` is now `TRUE` in
+  [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md),
+  [`ts_match_names()`](https://joelnitta.github.io/taxastand/reference/ts_match_names.md),
+  [`ts_resolve_names()`](https://joelnitta.github.io/taxastand/reference/ts_resolve_names.md)
+  and
+  [`ts_optimize_ref()`](https://joelnitta.github.io/taxastand/reference/ts_optimize_ref.md).
+  Before, `"Tectaria cf. crenata"` was parsed with the epithet `cf` and
+  the author `. crenata`, and so could not match `Tectaria crenata`. The
+  qualifiers are `cf.`, `aff.`, `s.l.`/`sensu lato` and
+  `s.str.`/`sensu stricto`. A name with a qualifier now matches as if it
+  had none, and the qualifier is not kept in the result. Use
+  `strip_qualifiers = FALSE` for the old behavior.
+
 - **Misapplied names are documented
   ([\#174](https://github.com/joelnitta/taxastand/issues/174)).**
   [`?ts_match_names`](https://joelnitta.github.io/taxastand/reference/ts_match_names.md)

@@ -15,7 +15,7 @@ or GBIF) then skip work that has already been done.
 ## Usage
 
 ``` r
-ts_optimize_ref(ref, strip_qualifiers = FALSE)
+ts_optimize_ref(ref, strip_qualifiers = TRUE)
 ```
 
 ## Arguments
@@ -36,7 +36,7 @@ ts_optimize_ref(ref, strip_qualifiers = FALSE)
   Logical; remove standalone open-nomenclature qualifiers (`cf.`,
   `aff.`, ...) from the reference names before parsing. See
   [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md).
-  Default: `FALSE`. The setting used here applies to the reference; the
+  Default: `TRUE`. The setting used here applies to the reference; the
   `strip_qualifiers` argument of the matching functions then applies to
   the query only.
 

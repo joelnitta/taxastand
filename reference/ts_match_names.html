@@ -61,7 +61,7 @@ fuzzy matching on parsed taxonomic names.</p>
 <span>  match_autonyms_exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  simple <span class="op">=</span> <span class="cn">FALSE</span>,</span>
 <span>  tbl_out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"ts_tbl_out"</span>, default <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
-<span>  strip_qualifiers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  strip_qualifiers <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  exclude_placeholders <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  collapse_infra <span class="op">=</span> <span class="cn">NULL</span>,</span>
 <span>  collapse_infra_exclude <span class="op">=</span> <span class="cn">NULL</span>,</span>
@@ -158,7 +158,7 @@ open-nomenclature qualifiers (<code>cf.</code>, <code>aff.</code>, <code>s.l.</c
 <code>s.str.</code>/<code>sensu stricto</code>) from names before parsing. See
 <code><a href="ts_parse_names.html">ts_parse_names()</a></code> and its References section. Only has an
 effect when <code>query</code>/<code>reference</code> is a character vector; ignored if
-already-parsed data.frames are passed in. Default: <code>FALSE</code>.</p></dd>
+already-parsed data.frames are passed in. Default: <code>TRUE</code>.</p></dd>
 
 
 <dt id="arg-exclude-placeholders">exclude_placeholders<a class="anchor" aria-label="anchor" href="#arg-exclude-placeholders"></a></dt>

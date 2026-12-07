@@ -53,7 +53,7 @@ author, etc).</p>
 <span>  <span class="va">taxa</span>,</span>
 <span>  tbl_out <span class="op">=</span> <span class="fu"><a href="https://rdrr.io/r/base/options.html" class="external-link">getOption</a></span><span class="op">(</span><span class="st">"ts_tbl_out"</span>, default <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span>,</span>
 <span>  quiet <span class="op">=</span> <span class="cn">FALSE</span>,</span>
-<span>  strip_qualifiers <span class="op">=</span> <span class="cn">FALSE</span>,</span>
+<span>  strip_qualifiers <span class="op">=</span> <span class="cn">TRUE</span>,</span>
 <span>  exclude_placeholders <span class="op">=</span> <span class="cn">TRUE</span></span>
 <span><span class="op">)</span></span></code></pre></div>
     </div>
@@ -81,14 +81,15 @@ be issued. Superseded by the option <code>taxastand.verbosity</code> (see
 
 
 <dt id="arg-strip-qualifiers">strip_qualifiers<a class="anchor" aria-label="anchor" href="#arg-strip-qualifiers"></a></dt>
-<dd><p>Logical; if <code>TRUE</code>, remove standalone
+<dd><p>Logical; if <code>TRUE</code> (default), remove standalone
 open-nomenclature qualifiers (<code>cf.</code> and <code>aff.</code>, as reviewed by Sigovini,
 Keppel, and Tagliapietra (2016); see References) from names before
 parsing, so e.g. <code>"Tectaria cf. crenata"</code> parses the same as <code>"Tectaria crenata"</code> instead of mis-capturing the qualifier as the specific epithet.
 Also strips <code>s.l.</code>/<code>sensu lato</code> and <code>s.str.</code>/<code>sensu stricto</code>, an older,
 separate circumscription convention not covered by that review but
-included here as a taxastand extension. Default: <code>FALSE</code>, to preserve
-prior behavior.</p></dd>
+included here as a taxastand extension. Without this, a qualifier is read as
+part of the name: <code>"Tectaria cf. crenata"</code> gets the epithet <code>cf</code> and the
+author <code>. crenata</code>. Set to <code>FALSE</code> to keep the names as written.</p></dd>
 
 
 <dt id="arg-exclude-placeholders">exclude_placeholders<a class="anchor" aria-label="anchor" href="#arg-exclude-placeholders"></a></dt>
@@ -160,12 +161,19 @@ Nomenclature in the biodiversity era. Methods in Ecology and Evolution,
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 3 more variables: infraspecific_rank &lt;chr&gt;, infraspecific_epithet &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   author &lt;chr&gt;</span></span>
 <span class="r-in"><span></span></span>
-<span class="r-in"><span><span class="co"># Strip an open-nomenclature qualifier before parsing</span></span></span>
-<span class="r-in"><span><span class="fu">ts_parse_names</span><span class="op">(</span><span class="st">"Tectaria cf. crenata"</span>, strip_qualifiers <span class="op">=</span> <span class="cn">TRUE</span><span class="op">)</span></span></span>
+<span class="r-in"><span><span class="co"># Open-nomenclature qualifiers are stripped before parsing by default</span></span></span>
+<span class="r-in"><span><span class="fu">ts_parse_names</span><span class="op">(</span><span class="st">"Tectaria cf. crenata"</span><span class="op">)</span></span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 9</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   name   id    genus_hybrid_sign genus_name species_hybrid_sign specific_epithet</span>
 <span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Tecta… 1     <span style="color: #BB0000;">NA</span>                Tectaria   <span style="color: #BB0000;">NA</span>                  crenata         </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 3 more variables: infraspecific_rank &lt;chr&gt;, infraspecific_epithet &lt;chr&gt;,</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   author &lt;chr&gt;</span></span>
+<span class="r-in"><span><span class="fu">ts_parse_names</span><span class="op">(</span><span class="st">"Tectaria cf. crenata"</span>, strip_qualifiers <span class="op">=</span> <span class="cn">FALSE</span><span class="op">)</span></span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># A tibble: 1 × 9</span></span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   name   id    genus_hybrid_sign genus_name species_hybrid_sign specific_epithet</span>
+<span class="r-out co"><span class="r-pr">#&gt;</span>   <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>  <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span> <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>             <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>      <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>               <span style="color: #949494; font-style: italic;">&lt;chr&gt;</span>           </span>
+<span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #BCBCBC;">1</span> Tecta… 1     <span style="color: #BB0000;">NA</span>                Tectaria   <span style="color: #BB0000;">NA</span>                  cf              </span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;"># ℹ 3 more variables: infraspecific_rank &lt;chr&gt;, infraspecific_epithet &lt;chr&gt;,</span></span>
 <span class="r-out co"><span class="r-pr">#&gt;</span> <span style="color: #949494;">#   author &lt;chr&gt;</span></span>
 <span class="r-in"><span></span></span>

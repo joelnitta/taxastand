@@ -18,7 +18,7 @@ ts_match_names(
   match_autonyms_exclude = NULL,
   simple = FALSE,
   tbl_out = getOption("ts_tbl_out", default = FALSE),
-  strip_qualifiers = FALSE,
+  strip_qualifiers = TRUE,
   exclude_placeholders = TRUE,
   collapse_infra = NULL,
   collapse_infra_exclude = NULL,
@@ -116,7 +116,7 @@ ts_match_names(
   [`ts_parse_names()`](https://joelnitta.github.io/taxastand/reference/ts_parse_names.md)
   and its References section. Only has an effect when
   `query`/`reference` is a character vector; ignored if already-parsed
-  data.frames are passed in. Default: `FALSE`.
+  data.frames are passed in. Default: `TRUE`.
 
 - exclude_placeholders:
 
