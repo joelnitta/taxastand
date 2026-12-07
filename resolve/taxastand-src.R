@@ -3064,23 +3064,16 @@ ts_parse_names <- function(
   strip_qualifiers = FALSE,
   exclude_placeholders = TRUE
 ) {
-  # Check input: must be character vector, no NA values, all unique
   assertthat::assert_that(
-    is.character(taxa),
     assertthat::is.flag(tbl_out),
     assertthat::is.flag(strip_qualifiers),
     assertthat::is.flag(exclude_placeholders)
   )
-  assertthat::assert_that(
-    assertthat::noNA(taxa),
-    msg = "Input taxa may not contain NAs"
-  )
-  assertthat::assert_that(
-    !anyDuplicated(taxa),
-    msg = "Input taxa must be unique"
-  )
 
-  taxa_tbl <- ts_make_name_df(taxa)
+  # Also checks that `taxa` is a character vector with no NAs or duplicates
+  # nolint start: object_usage_linter.
+  taxa_tbl <- .ts_make_name_df(taxa)
+  # nolint end
 
   # Parse names
   # nolint start: object_usage_linter.
@@ -3444,7 +3437,9 @@ ts_resolve_names <- function(
 # successes (a single match to an accepted name or to synonyms of one accepted
 # name) and the failures (everything else)
 .ts_resolve_matches <- function(match_results, ref_df) {
-  match_results_classified <- ts_classify_result(match_results)
+  # nolint start: object_usage_linter.
+  match_results_classified <- .ts_classify_result(match_results)
+  # nolint end
   match_results_classified <- match_results_classified[
     , c("query", "reference", "match_type", "dist", "match_side", "result_type")
   ]
@@ -4283,19 +4278,11 @@ subset_rank_columns <- function() {
 }
 
 # ---- R/utils.R
-#' Make a dataframe with taxonomic names
-#'
-#' @param taxa Character vector; taxon names to be parsed by
-#' \code{\link{ts_parse_names}()} (via the internal pure-R parsing engine,
-#' `.ts_parse_name_strings()`). Missing values not allowed. Must all be unique.
-#'
-#' @return Dataframe with two columns: `id` and `name`
-#' @keywords internal
-#' @examples
-#' taxastand:::ts_make_name_df(
-#'   "Foogenus x barspecies var. foosubsp (L.) F. Bar"
-#' )
-ts_make_name_df <- function(taxa) {
+# Make a data frame of the names to parse, with a unique id for each. Checks
+# that `taxa` is a character vector with no NAs and no duplicates (the id is the
+# position of the name, so a repeated name would get two ids).
+# Returns a data frame with columns `id` and `name`.
+.ts_make_name_df <- function(taxa) {
   assertthat::assert_that(is.character(taxa))
   assertthat::assert_that(
     assertthat::noNA(taxa),
@@ -4307,27 +4294,22 @@ ts_make_name_df <- function(taxa) {
   )
 
   # Format input names as data frame with unique ID (the position of the name
-  # in the input, as a string: the engine appends suffixes such as "-autonym")
+  # in the input, as a string: the matcher appends suffixes such as "-autonym")
   taxa_df <- data.frame(name = taxa)
   taxa_df$id <- as.character(seq_len(nrow(taxa_df)))
 
   taxa_df[, c("id", "name")]
 }
 
-#' Classify results of name matching
-#'
-#' @param match_results Dataframe; output of \code{\link{ts_match_names}()}
-#'
-#' @return Dataframe with column `result_type` added
-#' @keywords internal
-#' @importFrom stats ave
-ts_classify_result <- function(match_results) {
+# Add the column `result_type` to the results of name matching: "no_match",
+# "single_match" or "mult_match", by the number of rows a query has.
+.ts_classify_result <- function(match_results) {
   assertthat::assert_that(
     inherits(match_results, "data.frame"),
     msg = "match_results must be of class 'data.frame'"
   )
   result <- as.data.frame(match_results)
-  n <- ave(seq_len(nrow(result)), result$query, FUN = length)
+  n <- stats::ave(seq_len(nrow(result)), result$query, FUN = length)
   matched <- result$match_type != "no_match"
   result$result_type <- c("no_match", "single_match", "mult_match")[
     1L + matched + (matched & n > 1)
