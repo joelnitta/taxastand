@@ -52,7 +52,7 @@ ppg <- ts_load_ref(source = "ppg", cache_dir = cache_dir)
 count(ppg, taxonomicStatus)
 ```
 
-The file is downloaded once and kept in `cache_dir`; later calls reuse it. The source of the data is stored with the result, for citing:
+The file is downloaded once and kept in `cache_dir`; later calls reuse it, and a version that is in the cache also loads without the internet. The source of the data is stored with the result, for citing:
 
 ```{r ppg-source}
 attr(ppg, "ts_source")[c("name", "version", "license", "url")]

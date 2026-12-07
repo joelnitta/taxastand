@@ -790,7 +790,7 @@ test_that("ncbi: names that are not scientific names are removed", {
   f <- withr::local_tempfile(fileext = ".csv")
   write.csv(x, f, row.names = FALSE, na = "")
   local_mocked_bindings(
-    .ts_load_source = function(source, version) {
+    .ts_load_source = function(source, version, ...) {
       list(
         version = "t", url = "https://example.org/ncbi.csv", keep = NULL,
         drop_status = .ts_sources()$ncbi$drop_status,

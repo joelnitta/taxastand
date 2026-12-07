@@ -70,7 +70,7 @@ count(ppg, taxonomicStatus)
 #> 3       unchecked  4501
 ```
 
-The file is downloaded once and kept in `cache_dir`; later calls reuse it. The source of the data is stored with the result, for citing:
+The file is downloaded once and kept in `cache_dir`; later calls reuse it, and a version that is in the cache also loads without the internet. The source of the data is stored with the result, for citing:
 
 
 ``` r
