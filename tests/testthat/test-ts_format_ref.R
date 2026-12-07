@@ -236,3 +236,20 @@ test_that("rows that would get the same made-up ID get a suffix", {
     res$taxonID, c("taxastand:1:Foo_bar", "taxastand:1:Foo_bar-2")
   )
 })
+
+test_that("strip_year removes a trailing year, unless FALSE", {
+  x <- data.frame(
+    taxonID = c("1", "2"), acceptedNameUsageID = c("1", "1"),
+    taxonomicStatus = c("accepted", "synonym"),
+    scientificName = c("Foo bar", "Foo baz"),
+    scientificNameAuthorship = c("L., 1753", "Willd., 1801a")
+  )
+  expect_identical(
+    ts_format_ref(x)$scientificName, c("Foo bar L.", "Foo baz Willd.")
+  )
+  expect_identical(
+    ts_format_ref(x, strip_year = FALSE)$scientificName,
+    c("Foo bar L., 1753", "Foo baz Willd., 1801a")
+  )
+  expect_error(ts_format_ref(x, strip_year = "yes"), "strip_year")
+})

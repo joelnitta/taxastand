@@ -15,7 +15,8 @@ ts_load_ref(
   col_map = NULL,
   drop_ranks = ts_ranks_above_species(),
   keep_cols = NULL,
-  refresh = FALSE
+  refresh = FALSE,
+  strip_year = TRUE
 )
 }
 \arguments{
@@ -51,6 +52,10 @@ only read some columns of the file (such as \code{"wfo"}), these are read too.}
 
 \item{refresh}{Logical; download again even if the file is already in
 \code{cache_dir}? Default \code{FALSE}.}
+
+\item{strip_year}{Passed to \code{\link{ts_format_ref}()}: remove a year at
+the end of a name or author (as in NCBI's \code{"C.Presl, 1836"})? Default
+\code{TRUE}.}
 }
 \value{
 A dataframe as returned by \code{\link{ts_format_ref}()}, with the
