@@ -10,6 +10,14 @@ ts_ranks_above_species()
 Character vector of rank names, in lower case.
 }
 \description{
-Default for the \code{drop_ranks} argument of \code{\link{ts_format_ref}()}.
+The ranks that are dropped by default (the \code{drop_ranks} argument of
+\code{\link{ts_format_ref}()} and \code{\link{ts_load_ref}()}): kingdom to
+genus, and the ranks between them such as subfamily, tribe, section and
+series.
 }
-\keyword{internal}
+\examples{
+ts_ranks_above_species()
+
+# Also drop another rank, e.g., a rank that a database uses above species
+c(ts_ranks_above_species(), "cultivar group")
+}

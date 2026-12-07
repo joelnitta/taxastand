@@ -67,7 +67,9 @@ ts_subset_ref <- function(ref, taxon, rank = NULL, col_map = NULL) {
     is.null(rank) || (is.character(rank) && length(rank) == 1 && !is.na(rank))
   )
   orig <- ref
-  ref <- apply_col_map(ref, col_map)
+  # nolint start: object_usage_linter.
+  ref <- .ts_apply_col_map(ref, col_map)
+  # nolint end
   need <- c("taxonID", "acceptedNameUsageID")
   missing_cols <- setdiff(need, colnames(ref))
   assertthat::assert_that(
@@ -78,7 +80,7 @@ ts_subset_ref <- function(ref, taxon, rank = NULL, col_map = NULL) {
   )
 
   taxon <- unique(trimws(taxon))
-  rank_cols <- intersect(subset_rank_columns(), colnames(ref))
+  rank_cols <- intersect(.ts_subset_rank_columns(), colnames(ref))
   if (!is.null(rank)) rank <- tolower(trimws(rank))
   id <- as.character(ref$taxonID)
 
@@ -174,7 +176,7 @@ ts_subset_ref <- function(ref, taxon, rank = NULL, col_map = NULL) {
 }
 
 # Columns that may hold the higher taxa of a name, used by ts_subset_ref()
-subset_rank_columns <- function() {
+.ts_subset_rank_columns <- function() {
   c(
     "kingdom", "phylum", "class", "order", "superfamily", "family",
     "subfamily", "tribe", "subtribe", "genus"

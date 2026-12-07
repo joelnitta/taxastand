@@ -314,6 +314,11 @@
 
 ## Minor improvements
 
+* **`ts_ranks_above_species()` is exported (#214).** It is the default of
+  `drop_ranks` in `ts_format_ref()` and `ts_load_ref()`, and was shown in their
+  usage but could not be called. Use it to add a rank to the list, as in
+  `c(ts_ranks_above_species(), "cultivar group")`.
+
 * The `id` column of `ts_parse_names()` (and `id_query` in `ts_match_names()`
   output) is now the position of the name as a string (`"1"`, `"2"`, ...)
   instead of a hash of the input followed by the position (`"5f207ff2-1"`). The
