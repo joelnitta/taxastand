@@ -84,9 +84,9 @@ a Parquet file (which needs the nanoparquet or the duckdb package; \code{"itis"}
 \code{"col"}, \code{"gbif"}, \code{"ncbi"}, \code{"ott"}, \code{"fb"} and \code{"slb"} are Parquet files
 of the \href{https://docs.ropensci.org/taxadb/}{taxadb} snapshots).
 Those seven sources are downloaded from data.source.coop, a site that
-taxastand
-does not control; if it is down, \code{"wfo"}, \code{"ppg"}, \code{url} and \code{file} still
-work (a Parquet file can be downloaded by hand and given as \code{file}).
+taxastand does not control; if it is down, \code{"wfo"}, \code{"ppg"}, \code{url} and
+\code{file} still work (a Parquet file can be downloaded by hand and given as
+\code{file}).
 The NCBI Taxonomy (\code{"ncbi"}) is filtered: only scientific names and their
 synonyms are kept, and common names, acronyms, BLAST names, type material
 and the "authority" entries (which repeat a name with its author) are
@@ -146,11 +146,17 @@ ts_load_ref(file = f, version = "example")
 
 \dontshow{if (interactive()) withAutoprint(\{ # examplesIf}
 # Download a named source, which needs internet, and keep only one family.
-The
-# file goes to a temporary folder unless you give `cache_dir`, where it is
-# kept so it is not downloaded again next time.
+# The file goes to a temporary folder unless you give `cache_dir`, where it
+# is kept so it is not downloaded again next time.
 ref <- ts_load_ref(source = "wfo", taxon = "Polypodiaceae")
 
 # A direct HTTPS link to a file works too, with the `url` argument
+ref <- ts_load_ref(
+  url = paste0(
+    "https://raw.githubusercontent.com/pteridogroup/ppg/v2.1.0/",
+    "data/ppg.csv"
+  ),
+  taxon = "Polypodiaceae"
+)
 \dontshow{\}) # examplesIf}
 }

@@ -228,8 +228,7 @@ print.ts_ref_sources <- function(x, ...) {
 }
 
 # The taxadb snapshots (https://docs.ropensci.org/taxadb/) are Parquet files,
-# one
-# per provider, in a public folder of data.source.coop. Each version of the
+# one per provider, in a public folder of data.source.coop. Each version of the
 # snapshots has a `manifest.csv` that describes the files.
 .ts_taxadb_base <- "https://data.source.coop/cboettig/taxadb/"
 
