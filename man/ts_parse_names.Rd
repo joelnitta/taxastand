@@ -45,7 +45,9 @@ epithet and could then be fuzzy-matched to unrelated species.}
 \value{
 A dataframe including the following columns.
 \itemize{
-\item id: A unique ID number assigned to the input name
+\item id: A unique ID assigned to the input name: its position in \code{taxa}, as a
+character string. Names that could not be parsed are dropped, so the IDs
+of the rows that remain are not renumbered (e.g., 1, 2, 4).
 \item name: The input name
 \item genus_hybrid_sign: Hybrid sign for genus
 \item genus_name: Genus name
@@ -53,7 +55,7 @@ A dataframe including the following columns.
 \item specific_epithet: Specific epithet (name)
 \item infraspecific_rank: Infraspecific rank
 \item infraspecific_epithet: Infraspecific epithet (name)
-\item author: Name of taxon
+\item author: Author of the name, as written (e.g., \verb{(L.) F. Bar})
 }
 }
 \description{

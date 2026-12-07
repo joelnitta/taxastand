@@ -1,7 +1,7 @@
-# The engine tests write parsed names as `id|genus_hybrid_sign|genus_name|
+# The matcher tests write parsed names as `id|genus_hybrid_sign|genus_name|
 # species_hybrid_sign|specific_epithet|infraspecific_rank|
 # infraspecific_epithet|author` strings, because they are short to read. `rec()`
-# turns such strings into the data frame of parsed names the engine takes
+# turns such strings into the data frame of parsed names the matcher takes
 # (empty fields are NA, as in ts_parse_names()).
 rec <- function(x) {
   fields <- strsplit(paste0(x, strrep("|", 8L)), "|", fixed = TRUE)

@@ -177,7 +177,7 @@ print.ts_reference <- function(x, ...) {
 
 # The part of the reference that could match the query (see R/genus_filter.R),
 # in original reference order: the IDs and names of the records, and their
-# match keys in the form the engine reads
+# match keys in the form the matcher reads
 .ts_ref_subset <- function(ref, query_parsed_df, max_dist_genus) {
   keep_keys <- .ts_genus_keep_keys(query_parsed_df, ref$genera, max_dist_genus)
   .ts_ref_fill(ref, keep_keys[keep_keys %in% ref$genera])

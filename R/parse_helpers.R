@@ -33,11 +33,14 @@
 # "van der Werff". "auct." (auctorum) is added, and the citation words "ex",
 # "sensu", "non" and "nec", which also begin the author in some names (`ex
 # DC.`, `sensu Pruski`; about 180 WFO names). They are nomenclatural, so they
-# are kept in the author (#174). Without it the infraspecific
-# epithet group below would take the word as an epithet, so it is limited to a
-# closed list: a lowercase word counts as a particle only when a capital letter
-# or "(" follows it, with or without a space ("duQuesnay"), or when nothing
-# follows it (such a name is then rejected: see .ts_parse_failed()).
+# are kept in the author (#174).
+#
+# Why a list is needed: without it, the infraspecific epithet group of the
+# regex below would take a lowercase author word as an epithet. The list is
+# closed, so that only these words are treated this way: a lowercase word counts
+# as a particle only when a capital letter or "(" follows it, with or without a
+# space ("duQuesnay"), or when nothing follows it (such a name is then
+# rejected: see .ts_parse_failed()).
 .ts_particles <- paste(
   c(
     "de", "del", "della", "dell", "dei", "degli", "di", "da", "das", "dos",
@@ -196,10 +199,10 @@
 
 #' Parse taxonomic names
 #'
-#' Pure-R port. Takes a character vector of names and returns a data frame with
-#' one row per name and the seven parts as character columns: genus hybrid
-#' sign, genus, species hybrid sign, specific epithet, infraspecific rank,
-#' infraspecific epithet and author. A part that is absent is `NA`. Names that
+#' Takes a character vector of names and returns a data frame with one row per
+#' name and the seven parts as character columns: genus hybrid sign, genus,
+#' species hybrid sign, specific epithet, infraspecific rank, infraspecific
+#' epithet and author. A part that is absent is `NA`. Names that
 #' fail validation have all parts `NA`.
 #'
 #' @param names Character vector of names.
