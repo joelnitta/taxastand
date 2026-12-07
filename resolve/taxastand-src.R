@@ -720,11 +720,14 @@
 # "van der Werff". "auct." (auctorum) is added, and the citation words "ex",
 # "sensu", "non" and "nec", which also begin the author in some names (`ex
 # DC.`, `sensu Pruski`; about 180 WFO names). They are nomenclatural, so they
-# are kept in the author (#174). Without it the infraspecific
-# epithet group below would take the word as an epithet, so it is limited to a
-# closed list: a lowercase word counts as a particle only when a capital letter
-# or "(" follows it, with or without a space ("duQuesnay"), or when nothing
-# follows it (such a name is then rejected: see .ts_parse_failed()).
+# are kept in the author (#174).
+#
+# Why a list is needed: without it, the infraspecific epithet group of the
+# regex below would take a lowercase author word as an epithet. The list is
+# closed, so that only these words are treated this way: a lowercase word counts
+# as a particle only when a capital letter or "(" follows it, with or without a
+# space ("duQuesnay"), or when nothing follows it (such a name is then
+# rejected: see .ts_parse_failed()).
 .ts_particles <- paste(
   c(
     "de", "del", "della", "dell", "dei", "degli", "di", "da", "das", "dos",
@@ -883,10 +886,10 @@
 
 #' Parse taxonomic names
 #'
-#' Pure-R port. Takes a character vector of names and returns a data frame with
-#' one row per name and the seven parts as character columns: genus hybrid
-#' sign, genus, species hybrid sign, specific epithet, infraspecific rank,
-#' infraspecific epithet and author. A part that is absent is `NA`. Names that
+#' Takes a character vector of names and returns a data frame with one row per
+#' name and the seven parts as character columns: genus hybrid sign, genus,
+#' species hybrid sign, specific epithet, infraspecific rank, infraspecific
+#' epithet and author. A part that is absent is `NA`. Names that
 #' fail validation have all parts `NA`.
 #'
 #' @param names Character vector of names.
@@ -1163,7 +1166,7 @@ print.ts_reference <- function(x, ...) {
 
 # The part of the reference that could match the query (see R/genus_filter.R),
 # in original reference order: the IDs and names of the records, and their
-# match keys in the form the engine reads
+# match keys in the form the matcher reads
 .ts_ref_subset <- function(ref, query_parsed_df, max_dist_genus) {
   keep_keys <- .ts_genus_keep_keys(query_parsed_df, ref$genera, max_dist_genus)
   .ts_ref_fill(ref, keep_keys[keep_keys %in% ref$genera])
@@ -2314,7 +2317,7 @@ ts_load_ref <- function(source = NULL, url = NULL, file = NULL, version = NULL,
 #' \code{\link{ts_optimize_ref}()}, which saves the work of preparing
 #' the reference when matching several times against the same large reference.
 #' @param manual_match Optional. Dataframe of manually matched names that will
-#' override any results from the name-matching engine. Must include columns,
+#' override any results from name matching. Must include columns,
 #' `query` and `match`. The values of `query` are compared with the query names
 #' (the `name` column, when `query` is a dataframe).
 #' @param max_dist Max Levenshtein distance to allow during fuzzy matching
@@ -2617,7 +2620,7 @@ ts_match_names <- function(
   list(parsed = parsed, query = query, replacement = replacement)
 }
 
-# Run the matching engine (one row per match; see .ts_assemble() for the
+# Run the matching stages (one row per match; see .ts_assemble() for the
 # columns) and add back in the original search terms (query and reference)
 .ts_run_matching <- function(query_parsed_df, variants, query, ref, ref_prep,
                              max_dist, match_canon, max_dist_genus,
@@ -2750,7 +2753,7 @@ ts_match_names <- function(
 
 # Parsed (dataframe) query: for the rows named in manual_match, swap the parsed
 # name parts for those of the manually matched name, keeping the row's name and
-# id, so that the engine finds an exact match (as for a character query)
+# id, so that matching finds an exact match (as for a character query)
 .ts_manual_parsed <- function(parsed, manual_match, strip_qualifiers,
                               exclude_placeholders) {
   hit <- match(parsed$name, manual_match$query)
@@ -3026,7 +3029,9 @@ ts_match_names <- function(
 #' epithet and could then be fuzzy-matched to unrelated species.
 #'
 #' @return A dataframe including the following columns.
-#' - id: A unique ID number assigned to the input name
+#' - id: A unique ID assigned to the input name: its position in `taxa`, as a
+#' character string. Names that could not be parsed are dropped, so the IDs
+#' of the rows that remain are not renumbered (e.g., 1, 2, 4).
 #' - name: The input name
 #' - genus_hybrid_sign: Hybrid sign for genus
 #' - genus_name: Genus name
@@ -3034,7 +3039,7 @@ ts_match_names <- function(
 #' - specific_epithet: Specific epithet (name)
 #' - infraspecific_rank: Infraspecific rank
 #' - infraspecific_epithet: Infraspecific epithet (name)
-#' - author: Name of taxon
+#' - author: Author of the name, as written (e.g., `(L.) F. Bar`)
 #'
 #' @references Sigovini, M., Keppel, E., & Tagliapietra, D. (2016). Open
 #' Nomenclature in the biodiversity era. Methods in Ecology and Evolution,

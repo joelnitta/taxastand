@@ -103,7 +103,9 @@ epithet and could then be fuzzy-matched to unrelated species.</p></dd>
 </dl></div>
     <div class="section level2">
     <h2 id="value">Value<a class="anchor" aria-label="anchor" href="#value"></a></h2>
-    <p>A dataframe including the following columns.</p><ul><li><p>id: A unique ID number assigned to the input name</p></li>
+    <p>A dataframe including the following columns.</p><ul><li><p>id: A unique ID assigned to the input name: its position in <code>taxa</code>, as a
+character string. Names that could not be parsed are dropped, so the IDs
+of the rows that remain are not renumbered (e.g., 1, 2, 4).</p></li>
 <li><p>name: The input name</p></li>
 <li><p>genus_hybrid_sign: Hybrid sign for genus</p></li>
 <li><p>genus_name: Genus name</p></li>
@@ -111,7 +113,7 @@ epithet and could then be fuzzy-matched to unrelated species.</p></dd>
 <li><p>specific_epithet: Specific epithet (name)</p></li>
 <li><p>infraspecific_rank: Infraspecific rank</p></li>
 <li><p>infraspecific_epithet: Infraspecific epithet (name)</p></li>
-<li><p>author: Name of taxon</p></li>
+<li><p>author: Author of the name, as written (e.g., <code>(L.) F. Bar</code>)</p></li>
 </ul></div>
     <div class="section level2">
     <h2 id="references">References<a class="anchor" aria-label="anchor" href="#references"></a></h2>

@@ -64,7 +64,9 @@ ts_parse_names(
 
 A dataframe including the following columns.
 
-- id: A unique ID number assigned to the input name
+- id: A unique ID assigned to the input name: its position in `taxa`, as
+  a character string. Names that could not be parsed are dropped, so the
+  IDs of the rows that remain are not renumbered (e.g., 1, 2, 4).
 
 - name: The input name
 
@@ -80,7 +82,7 @@ A dataframe including the following columns.
 
 - infraspecific_epithet: Infraspecific epithet (name)
 
-- author: Name of taxon
+- author: Author of the name, as written (e.g., `(L.) F. Bar`)
 
 ## References
 

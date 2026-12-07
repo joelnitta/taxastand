@@ -50,9 +50,9 @@ ts_match_names(
 - manual_match:
 
   Optional. Dataframe of manually matched names that will override any
-  results from the name-matching engine. Must include columns, `query`
-  and `match`. The values of `query` are compared with the query names
-  (the `name` column, when `query` is a dataframe).
+  results from name matching. Must include columns, `query` and `match`.
+  The values of `query` are compared with the query names (the `name`
+  column, when `query` is a dataframe).
 
 - max_dist:
 
