@@ -205,7 +205,7 @@ test_that(".ts_match_parsed: match_canon matches on canonical name only", {
     "canonical")
 })
 
-test_that(".ts_match_parsed: a name never matches itself", {
+test_that(".ts_match_parsed: internal-only guard, never matches itself", {
   rec <- "a||Foo||bar|||L."
   expect_identical(match_rec(rec, rec)$match_type, "no_match")
   expect_identical(match_rec("a||Foo||bar|||", rec)$match_type, "no_match")
