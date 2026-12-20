@@ -225,7 +225,8 @@
 #' Non-interactive all-fuzzy matching of parsed query names against parsed
 #' reference names.
 #'
-#' @param query,ref Data frames of parsed names (see `ts_parse_names()`).
+#' @param query,ref Data frames of parsed names (see `ts_parse_names()`). IDs
+#'   must differ between the two tables, or hits with the same ID are dropped.
 #' @param ref_keys Optional output of `.ts_record_keys()` for the reference
 #'   (e.g. memoized by a prepared reference); used instead of `ref`.
 #' @param max_dist Integer; max Levenshtein distance for fuzzy matching.
@@ -357,6 +358,12 @@
 
 # Accept matches (not to the query itself) for queries `idx`; `ref_ids` is a
 # list of candidate ref IDs per query (see .ts_lookup())
+# The self-match exclusion (a hit whose reference ID equals the query ID is
+# dropped) comes from the taxon-tools gawk script this matcher was ported
+# from; its purpose is not recorded. The public functions cannot trigger it:
+# query IDs are row numbers from ts_parse_names() and reference IDs are
+# always "ref-<row>", so they never collide. Only a direct call of the
+# internal .ts_match_parsed() with the same IDs on both sides can.
 .ts_accept <- function(m, idx, ref_ids, type, side = NA_character_) {
   ref_ids <- Map(
     function(ids, self) unique(ids[ids != self]), ref_ids,
@@ -462,6 +469,12 @@
 }
 
 # Reference rows (not the query itself) among `rows`
+# The self-match exclusion (a hit whose reference ID equals the query ID is
+# dropped) comes from the taxon-tools gawk script this matcher was ported
+# from; its purpose is not recorded. The public functions cannot trigger it:
+# query IDs are row numbers from ts_parse_names() and reference IDs are
+# always "ref-<row>", so they never collide. Only a direct call of the
+# internal .ts_match_parsed() with the same IDs on both sides can.
 .ts_not_self <- function(m, rows, qi) {
   rows[m$ref$id[rows] != m$query$id[qi]]
 }
